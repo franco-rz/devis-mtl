@@ -26,6 +26,14 @@ Recorded from the real running app: 1920×1080, 30 fps, H.264 (CRF 14), real cur
 ### 3. Multi-Tenant Admin, Conversion Funnel, CRM & Billing
 [![DevisMTL Admin CRM](marketing/assets/demo-admin-crm.jpg)](marketing/assets/demo-admin-crm.mp4)
 
+### Screenshots
+
+| Landing page | Live simulator |
+| :---: | :---: |
+| ![Landing page](marketing/assets/preview-landing.png) | ![Simulator](marketing/assets/preview-simulator.png) |
+| **Self-serve checkout** | **Admin dashboard** |
+| ![Checkout](marketing/assets/preview-checkout.png) | ![Admin](marketing/assets/preview-admin.png) |
+
 ---
 
 ## Why DevisMTL Exists (The Problem & Solution)
@@ -42,16 +50,12 @@ In Greater Montreal and across Quebec, **60%+ of homeowners hire the first contr
 
 ---
 
----
-
 ### DevisMTL Pricing Tiers ($ CAD + TPS/TVQ)
 
 | Plan | Monthly | Annual (`-20%`) | Included |
 | :--- | :---: | :---: | :--- |
 | **Essentiel** | **$29 / mo** | **$23.20 / mo** (`$278.40/yr`) | 1 bilingual Shadow DOM widget, up to 100 quotes/mo, all 422 QC FSAs, exact TPS/TVQ, CSV export, Law 25 audit log |
 | **Pro** | **$79 / mo** | **$63.20 / mo** (`$758.40/yr`) | **Unlimited quotes**, Good/Better/Best tiers, job photos, RBQ PDF quotes, white-label, automated Email + SMS follow-ups, CRM, HMAC webhooks, truck QR |
-
----
 
 ---
 
@@ -108,6 +112,18 @@ python3 run.py
 ```
 Starts on `http://127.0.0.1:8080` and initializes `data/devismtl.db` with 6 Montreal demo businesses and realistic leads/orders.
 
+Requires only Python 3.12+ (no `pip install`, no virtualenv). To customize settings, copy the example config first: `cp .env.example .env`. The defaults run in **demo mode** with simulated email/SMS/payments, so no third-party accounts are needed to try it.
+
+### 1b. Run with Docker
+```bash
+docker build -t devismtl .
+docker run --rm -p 8080:8080 \
+  -e DEVISMTL_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')" \
+  -v devismtl-data:/var/data -e DEVISMTL_DB=/var/data/devismtl.db \
+  devismtl
+```
+The image runs as non-root UID 1001 and exposes a health check at `/api/public/health`. Add `--env-file .env` to pass the full configuration (Stripe/Twilio/Resend keys stay in your local `.env`, which is git-ignored — never commit real keys).
+
 ### 2. Run Full Test Suite
 ```bash
 python3 -m unittest discover -s tests -v
@@ -120,7 +136,7 @@ All **30 unit and HTTP integration tests** pass (`test_montreal_pricing.py`, `te
 | `/` | Bilingual landing page with live `widget.js` demo, ROI calculator, competitor matrix, annual/monthly toggle & FAQ |
 | `/simulator` | Interactive SaaS sales simulator (Desktop/Tablet/Mobile preview, 422 QC FSA tester, live embed code generator) |
 | `/checkout` | Self-serve CAD checkout (`Essentiel $29` / `Pro $79` / `Multi $149`, `-20%` annual, `$199` setup, promos, TPS/TVQ, Stripe) |
-| | `/admin` | 7-tab SaaS dashboard (demo mode only: seeded `admin@devismtl.ca` / `Montreal2026!` + 1-click demo login; outside demo mode no default admin exists unless `DEVISMTL_ADMIN_PASSWORD` is set) |
+| `/admin` | 7-tab SaaS dashboard (demo mode only: seeded `admin@devismtl.ca` / `Montreal2026!` + 1-click demo login; outside demo mode no default admin exists unless `DEVISMTL_ADMIN_PASSWORD` is set) |
 | `/demo-hosts` | CSS isolation lab simulating aggressive WordPress, Wix, Shopify & Bootstrap themes |
 | `/q/<slug>` | Standalone shareable quote page |
 | `/quote/<ref>?token=...` | Printable client PDF quote with RBQ license & GST/QST split |
@@ -188,7 +204,7 @@ Requires Python 3.12+ (stdlib only). `cp .env.example .env`, edit, then `python3
 | `DEVISMTL_ALLOWED_HOSTS` | Allowlist of acceptable `Host` values | empty |
 | `SMTP_HOST/PORT/USER/PASS/FROM`, `RESEND_API_KEY` | Email delivery | empty (outbox) |
 | `TWILIO_ACCOUNT_SID/AUTH_TOKEN/FROM` | SMS delivery | empty (outbox) |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Payments | empty (instant/demo checkout) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PUBLIC_KEY` | Payments | empty (instant/demo checkout) |
 
 Deploy: [`Dockerfile`](Dockerfile) or [`render.yaml`](render.yaml) (persistent disk at `/var/data`, health check `/api/public/health`).
 
