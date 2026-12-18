@@ -188,6 +188,13 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         return path.startswith("/embed/") or path.startswith("/q/")
 
     def _is_https_request(self) -> bool:
+        """Decide whether to emit HSTS.
+
+        Only affects a response header, so X-Forwarded-Proto is not gated on a
+        trusted proxy here (a spoofed value can at worst add HSTS to an HTTP
+        reply, which browsers ignore). Trust-sensitive URL building goes
+        through ``_get_base_url`` instead.
+        """
         proto = (self.headers.get("X-Forwarded-Proto") or "").split(",", 1)[0].strip().lower()
         if proto == "https":
             return True
@@ -277,9 +284,16 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         return parsed
 
     def _get_peer_ip(self) -> str:
+        """Return the TCP peer address (never client-controlled)."""
         return self.client_address[0] if self.client_address else "127.0.0.1"
 
     def _get_client_ip(self) -> str:
+        """Return the real client IP.
+
+        X-Forwarded-For is honored only when the TCP peer is a configured
+        trusted proxy and the first entry parses as an IP; otherwise the peer
+        address is used, so clients cannot spoof IPs to dodge rate limits.
+        """
         peer_ip = self._get_peer_ip()
         if config.is_trusted_proxy(peer_ip):
             forwarded = self.headers.get("X-Forwarded-For", "").strip()
@@ -293,6 +307,8 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         return peer_ip
 
     def _get_base_url(self) -> str:
+        """Public base URL; Host is validated and X-Forwarded-Proto is trusted
+        only when the peer is a trusted proxy (see ``config.infer_base_url``)."""
         return config.infer_base_url(
             host_header=self.headers.get("Host"),
             forwarded_proto=self.headers.get("X-Forwarded-Proto"),
@@ -300,7 +316,13 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         )
 
     def _check_admin_origin(self, path: str) -> bool:
-        """Validate Origin or Referer on state-changing admin requests when present."""
+        """CSRF guard for state-changing admin requests.
+
+        Origin (preferred) or Referer, when sent, must be http(s) and match the
+        Host header or the inferred base URL's netloc; otherwise respond 403.
+        Requests carrying neither header (non-browser clients) pass; they are
+        still protected by the session cookie requirement.
+        """
         origin = (self.headers.get("Origin") or "").strip()
         referer = (self.headers.get("Referer") or "").strip()
         source = origin or referer
@@ -317,12 +339,7 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         host_hdr = (self.headers.get("Host") or "").strip().lower()
         if host_hdr:
             expected_hosts.add(host_hdr)
-        base_url = config.infer_base_url(
-            host_header=self.headers.get("Host"),
-            forwarded_proto=self.headers.get("X-Forwarded-Proto"),
-            trust_forwarded_proto=config.is_trusted_proxy(self._get_peer_ip()),
-        )
-        base_netloc = urllib.parse.urlsplit(base_url).netloc.lower()
+        base_netloc = urllib.parse.urlsplit(self._get_base_url()).netloc.lower()
         if base_netloc:
             expected_hosts.add(base_netloc)
 

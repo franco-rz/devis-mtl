@@ -347,7 +347,14 @@ def process_due_followups(
     force_all: bool = False,
     batch_limit: int = 50,
 ) -> dict[str, int]:
-    """Dispatch due follow-ups in bounded batches with per-row commits."""
+    """Dispatch due follow-ups in bounded batches with per-row commits.
+
+    Concurrency invariant: each row is claimed with a compare-and-set
+    (``UPDATE ... WHERE status = 'pending'``) and committed *before* the
+    external send. Only the worker whose UPDATE changes a row (rowcount > 0)
+    proceeds, so overlapping workers/requests never double-send. Committing
+    per row also keeps write locks short and preserves progress on a crash.
+    """
     now_iso = utc_now_iso()
     conn = get_connection(db_path)
     processed = 0
@@ -388,6 +395,7 @@ def process_due_followups(
                     skipped += 1
                 continue
 
+            # Atomic claim: pending -> processing; losers skip the row.
             claim_cur = conn.execute(
                 "UPDATE followups SET status = 'processing' WHERE id = ? AND status = 'pending'",
                 (row["id"],),
@@ -474,9 +482,10 @@ def fire_webhook(
             with opener.open(req, timeout=10):
                 pass
         except Exception as exc:
+            # Log only the host: webhook URLs may embed secret tokens in the path/query.
             logger.warning(
-                "Webhook delivery failed for url=%s event=%s: %s",
-                webhook_url,
+                "Webhook delivery failed for host=%s event=%s: %s",
+                urllib.parse.urlsplit(webhook_url).hostname,
                 event_name,
                 exc,
             )

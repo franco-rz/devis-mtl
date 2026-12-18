@@ -175,6 +175,10 @@ CREATE TABLE IF NOT EXISTS orders (
     updated_at TEXT NOT NULL
 );
 
+-- Indexes match the hot query shapes: per-tenant lead lists (status filter /
+-- newest-first), follow-up worker scans, and session lookup/expiry cleanup.
+-- optout_token and access_token are UNIQUE columns, so they already have an
+-- implicit index; the old explicit duplicates are dropped below.
 CREATE INDEX IF NOT EXISTS idx_leads_tenant_status ON leads(tenant_id, status);
 CREATE INDEX IF NOT EXISTS idx_leads_tenant_id_desc ON leads(tenant_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_followups_status_sched ON followups(status, scheduled_for);
