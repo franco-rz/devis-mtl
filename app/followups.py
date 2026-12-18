@@ -6,6 +6,7 @@ import base64
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -19,6 +20,8 @@ from app import config
 from app.db import get_connection, utc_now_iso
 from app.presets import DEFAULT_FOLLOWUP_TEMPLATES
 from app.security import sign_webhook_payload, validate_public_http_url
+
+logger = logging.getLogger(__name__)
 
 _MERGE_TAG_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
 _ZONE_LABELS_FR = {
@@ -342,8 +345,9 @@ def process_due_followups(
     db_path: str | Path,
     tenant_id: int | None = None,
     force_all: bool = False,
+    batch_limit: int = 50,
 ) -> dict[str, int]:
-    """Dispatch due follow-ups and return processing counts."""
+    """Dispatch due follow-ups in bounded batches with per-row commits."""
     now_iso = utc_now_iso()
     conn = get_connection(db_path)
     processed = 0
@@ -365,22 +369,34 @@ def process_due_followups(
         if tenant_id is not None:
             sql += " AND f.tenant_id = ?"
             params.append(tenant_id)
-        sql += " ORDER BY f.scheduled_for ASC, f.id ASC"
+        sql += " ORDER BY f.scheduled_for ASC, f.id ASC LIMIT ?"
+        params.append(max(1, int(batch_limit)))
 
         rows = conn.execute(sql, params).fetchall()
         for row in rows:
-            processed += 1
             if row["audience"] == "customer" and (
                 row["opted_out"] or row["lead_status"] in ("booked", "lost")
             ):
                 reason = "opted_out" if row["opted_out"] else f"lead_{row['lead_status']}"
-                conn.execute(
-                    "UPDATE followups SET status = 'cancelled', error = ? WHERE id = ?",
+                cur = conn.execute(
+                    "UPDATE followups SET status = 'cancelled', error = ? WHERE id = ? AND status = 'pending'",
                     (reason, row["id"]),
                 )
-                skipped += 1
+                conn.commit()
+                if cur.rowcount > 0:
+                    processed += 1
+                    skipped += 1
                 continue
 
+            claim_cur = conn.execute(
+                "UPDATE followups SET status = 'processing' WHERE id = ? AND status = 'pending'",
+                (row["id"],),
+            )
+            conn.commit()
+            if claim_cur.rowcount == 0:
+                continue
+
+            processed += 1
             try:
                 provider = _dispatch_message(
                     row["channel"], row["recipient"], row["subject"], row["body"]
@@ -393,15 +409,21 @@ def process_due_followups(
                     """,
                     (provider, utc_now_iso(), row["id"]),
                 )
+                conn.commit()
                 sent += 1
             except Exception as exc:
+                logger.warning(
+                    "Follow-up dispatch failed for followup_id=%s channel=%s: %s",
+                    row["id"],
+                    row["channel"],
+                    exc,
+                )
                 conn.execute(
                     "UPDATE followups SET status = 'failed', error = ? WHERE id = ?",
                     (str(exc)[:500], row["id"]),
                 )
+                conn.commit()
                 failed += 1
-
-        conn.commit()
     finally:
         conn.close()
 
@@ -451,8 +473,13 @@ def fire_webhook(
             opener = urllib.request.build_opener(_NoRedirectHandler())
             with opener.open(req, timeout=10):
                 pass
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning(
+                "Webhook delivery failed for url=%s event=%s: %s",
+                webhook_url,
+                event_name,
+                exc,
+            )
 
     thread = threading.Thread(target=_deliver, daemon=True)
     thread.start()
@@ -486,5 +513,5 @@ class FollowUpWorker:
             try:
                 process_due_followups(self.db_path)
             except Exception:
-                pass
+                logger.exception("FollowUpWorker iteration failed")
             self._stop_event.wait(self.interval_seconds)

@@ -583,7 +583,7 @@
     }
     .cmp-yes { color: #047857; }
     .cmp-partial { color: #b45309; }
-    .cmp-no { color: #94a3b8; }
+    .cmp-no { color: #64748b; }
     .cmp-note {
       font-size: 0.76rem;
       color: var(--ink-soft);
@@ -762,6 +762,18 @@
     @media (max-width: 600px) {
       .hero-trust { grid-template-columns: 1fr; }
       .header-inner { height: auto; padding: 10px 0; flex-wrap: wrap; }
+    }
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
   <script src="/widget.js" defer></script>

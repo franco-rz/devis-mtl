@@ -693,10 +693,10 @@
   </div>
 
   <!-- NEW TENANT MODAL -->
-  <div id="new-tenant-overlay" class="overlay overlay-center hidden">
+  <div id="new-tenant-overlay" class="overlay overlay-center hidden" role="dialog" aria-modal="true" aria-labelledby="nt-modal-title">
     <div class="modal">
       <div class="modal-head">
-        <h3 data-i18n="nt_title">Créer un nouveau client (Tenant)</h3>
+        <h3 id="nt-modal-title" data-i18n="nt_title">Créer un nouveau client (Tenant)</h3>
         <button type="button" id="close-new-tenant-btn" class="btn btn-outline btn-sm">✕</button>
       </div>
       <form id="new-tenant-form" style="display:flex;flex-direction:column;gap:12px;">
@@ -746,7 +746,7 @@
   </div>
 
   <!-- LEAD DETAIL DRAWER -->
-  <div id="lead-drawer-overlay" class="overlay hidden">
+  <div id="lead-drawer-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-lead-name">
     <div class="drawer">
       <div class="modal-head">
         <div>
@@ -760,7 +760,7 @@
   </div>
 
   <!-- MESSAGE PREVIEW MODAL -->
-  <div id="preview-modal-overlay" class="overlay overlay-center hidden">
+  <div id="preview-modal-overlay" class="overlay overlay-center hidden" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
     <div class="modal" style="max-width:680px;">
       <div class="modal-head">
         <h3 id="preview-modal-title">Aperçu du message</h3>

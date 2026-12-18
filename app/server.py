@@ -12,7 +12,9 @@ import hmac
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
+import ipaddress
 import json
+import logging
 import mimetypes
 import os
 from pathlib import Path
@@ -90,6 +92,8 @@ from app.security import (
     validate_public_http_url,
     verify_password,
 )
+
+logger = logging.getLogger(__name__)
 
 SESSION_COOKIE_NAME = "devis_mtl_session"
 _MAX_JSON_BODY_BYTES = 1_048_576  # 1 MiB
@@ -272,17 +276,60 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
             raise ValueError("JSON body must be an object.")
         return parsed
 
-    def _get_client_ip(self) -> str:
-        forwarded = self.headers.get("X-Forwarded-For", "").strip()
-        if forwarded:
-            return forwarded.split(",", 1)[0].strip()
+    def _get_peer_ip(self) -> str:
         return self.client_address[0] if self.client_address else "127.0.0.1"
+
+    def _get_client_ip(self) -> str:
+        peer_ip = self._get_peer_ip()
+        if config.is_trusted_proxy(peer_ip):
+            forwarded = self.headers.get("X-Forwarded-For", "").strip()
+            if forwarded:
+                candidate = forwarded.split(",", 1)[0].strip()
+                try:
+                    ipaddress.ip_address(candidate)
+                    return candidate
+                except ValueError:
+                    pass
+        return peer_ip
 
     def _get_base_url(self) -> str:
         return config.infer_base_url(
             host_header=self.headers.get("Host"),
             forwarded_proto=self.headers.get("X-Forwarded-Proto"),
+            trust_forwarded_proto=config.is_trusted_proxy(self._get_peer_ip()),
         )
+
+    def _check_admin_origin(self, path: str) -> bool:
+        """Validate Origin or Referer on state-changing admin requests when present."""
+        origin = (self.headers.get("Origin") or "").strip()
+        referer = (self.headers.get("Referer") or "").strip()
+        source = origin or referer
+        if not source:
+            return True
+
+        parsed = urllib.parse.urlsplit(source)
+        if parsed.scheme.lower() not in ("http", "https") or not parsed.netloc:
+            self._send_error_json(403, "Cross-origin request blocked.", path)
+            return False
+
+        source_host = parsed.netloc.lower()
+        expected_hosts: set[str] = set()
+        host_hdr = (self.headers.get("Host") or "").strip().lower()
+        if host_hdr:
+            expected_hosts.add(host_hdr)
+        base_url = config.infer_base_url(
+            host_header=self.headers.get("Host"),
+            forwarded_proto=self.headers.get("X-Forwarded-Proto"),
+            trust_forwarded_proto=config.is_trusted_proxy(self._get_peer_ip()),
+        )
+        base_netloc = urllib.parse.urlsplit(base_url).netloc.lower()
+        if base_netloc:
+            expected_hosts.add(base_netloc)
+
+        if source_host not in expected_hosts:
+            self._send_error_json(403, "Cross-origin request blocked.", path)
+            return False
+        return True
 
     def _get_session_token(self) -> str:
         raw_cookie = self.headers.get("Cookie", "")
@@ -353,7 +400,21 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
     def do_HEAD(self) -> None:
         self.do_GET()
 
+    def _dispatch_with_error_guard(self, handler: Any) -> None:
+        path = urllib.parse.urlsplit(self.path).path
+        try:
+            handler()
+        except Exception:
+            logger.exception("Unhandled error in %s %s", self.command, path)
+            try:
+                self._send_error_json(500, "Internal server error.", path)
+            except Exception:
+                pass
+
     def do_GET(self) -> None:
+        self._dispatch_with_error_guard(self._handle_do_get)
+
+    def _handle_do_get(self) -> None:
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
@@ -514,6 +575,9 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         self._send_error_json(404, "Not found.", path)
 
     def do_POST(self) -> None:
+        self._dispatch_with_error_guard(self._handle_do_post)
+
+    def _handle_do_post(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
 
         # Public APIs
@@ -569,6 +633,8 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
 
         # Admin APIs
         if path.startswith("/api/admin/"):
+            if not self._check_admin_origin(path):
+                return
             if self._require_admin(path) is None:
                 return
             self._dispatch_admin_post(path)
@@ -577,8 +643,13 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         self._send_error_json(404, "Not found.", path)
 
     def do_PUT(self) -> None:
+        self._dispatch_with_error_guard(self._handle_do_put)
+
+    def _handle_do_put(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
         if path.startswith("/api/admin/"):
+            if not self._check_admin_origin(path):
+                return
             if self._require_admin(path) is None:
                 return
             self._dispatch_admin_put(path)
@@ -586,8 +657,13 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         self._send_error_json(404, "Not found.", path)
 
     def do_PATCH(self) -> None:
+        self._dispatch_with_error_guard(self._handle_do_patch)
+
+    def _handle_do_patch(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
         if path.startswith("/api/admin/"):
+            if not self._check_admin_origin(path):
+                return
             if self._require_admin(path) is None:
                 return
             self._dispatch_admin_patch(path)
@@ -595,8 +671,13 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         self._send_error_json(404, "Not found.", path)
 
     def do_DELETE(self) -> None:
+        self._dispatch_with_error_guard(self._handle_do_delete)
+
+    def _handle_do_delete(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
         if path.startswith("/api/admin/"):
+            if not self._check_admin_origin(path):
+                return
             if self._require_admin(path) is None:
                 return
             self._dispatch_admin_delete(path)
@@ -1394,38 +1475,42 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
                     photo_metas.append(meta)
 
             base_url = self._get_base_url()
-            lead = insert_lead(
-                conn,
-                {
-                    "tenant_id": tenant["id"],
-                    "service_id": service_id,
-                    "lang": lang,
-                    "customer_name": customer_name,
-                    "customer_email": customer_email,
-                    "customer_phone": customer_phone,
-                    "postal_code": quote["postal_info"]["postal_code"],
-                    "answers": body.get("answers") or {},
-                    "addons": body.get("addons") or [],
-                    "quote": quote,
-                    "package_tier": quote["package_tier"],
-                    "photos": photo_metas,
-                    "source_channel": source_channel,
-                    "notes": notes,
-                    "status": "new",
-                    "consent_granted": True,
-                    "consent_text": str(
-                        body.get("consent_text")
-                        or (
-                            "J'accepte de recevoir mon estimation et les suivis (Loi 25 / LCAP)."
-                            if lang == "fr"
-                            else "I agree to receive my estimate and follow-ups (Law 25 / CASL)."
-                        )
-                    ),
-                    "consent_ip_hash": hash_ip(client_ip, self.server.secret_key),
-                },
-            )
-            scheduled_count = schedule_lead_followups(conn, tenant, lead, base_url)
-            conn.commit()
+            try:
+                lead = insert_lead(
+                    conn,
+                    {
+                        "tenant_id": tenant["id"],
+                        "service_id": service_id,
+                        "lang": lang,
+                        "customer_name": customer_name,
+                        "customer_email": customer_email,
+                        "customer_phone": customer_phone,
+                        "postal_code": quote["postal_info"]["postal_code"],
+                        "answers": body.get("answers") or {},
+                        "addons": body.get("addons") or [],
+                        "quote": quote,
+                        "package_tier": quote["package_tier"],
+                        "photos": photo_metas,
+                        "source_channel": source_channel,
+                        "notes": notes,
+                        "status": "new",
+                        "consent_granted": True,
+                        "consent_text": str(
+                            body.get("consent_text")
+                            or (
+                                "J'accepte de recevoir mon estimation et les suivis (Loi 25 / LCAP)."
+                                if lang == "fr"
+                                else "I agree to receive my estimate and follow-ups (Law 25 / CASL)."
+                            )
+                        ),
+                        "consent_ip_hash": hash_ip(client_ip, self.server.secret_key),
+                    },
+                )
+                scheduled_count = schedule_lead_followups(conn, tenant, lead, base_url)
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
         finally:
             conn.close()
 
@@ -1809,59 +1894,6 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
                     f"{base_url}/order/{o['order_number']}?token={o['access_token']}"
                 )
             self._send_json(200, {"orders": orders, "summary": summary}, path)
-            return
-
-        if path == "/api/admin/orders":
-            try:
-                body = self._read_json_body()
-            except ValueError as exc:
-                self._send_error_json(400, str(exc), path)
-                return
-
-            try:
-                result = self._provision_tenant_and_order(
-                    body,
-                    default_status="pending",
-                    default_provider="invoice",
-                    allow_status_override=True,
-                )
-            except ValueError as exc:
-                self._send_error_json(400, str(exc), path)
-                return
-            self._send_json(201, result, path)
-            return
-
-        m_scope = re.fullmatch(
-            r"/api/admin/tenants/([a-zA-Z0-9_-]+)/zone-scope", path
-        )
-        if m_scope:
-            try:
-                body = self._read_json_body()
-            except ValueError as exc:
-                self._send_error_json(400, str(exc), path)
-                return
-            scope = str(body.get("coverage_scope") or "").strip()
-            if scope not in ZONE_SCOPE_PRESETS:
-                self._send_error_json(
-                    400,
-                    f"Invalid coverage_scope. Expected one of {tuple(ZONE_SCOPE_PRESETS.keys())}.",
-                    path,
-                )
-                return
-            enabled_ids = set(ZONE_SCOPE_PRESETS[scope]["enabled_zones"])
-            conn = get_connection(self.server.db_path)
-            try:
-                existing = get_tenant_by_slug(conn, m_scope.group(1))
-                if existing is None:
-                    self._send_error_json(404, "Tenant not found.", path)
-                    return
-                zones = list(existing.get("zones") or [])
-                for z in zones:
-                    z["enabled"] = z.get("id") in enabled_ids
-                tenant = update_tenant(conn, m_scope.group(1), {"zones": zones})
-            finally:
-                conn.close()
-            self._send_json(200, {"tenant": tenant, "coverage_scope": scope}, path)
             return
 
         if path == "/api/admin/tenants":
@@ -2276,18 +2308,23 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
                 if existing is None:
                     self._send_error_json(404, "Lead not found.", path)
                     return
-                updated = update_lead(
-                    conn,
-                    int(tenant["id"]),
-                    lead_id,
-                    status=status,
-                    notes=notes,
-                )
-                if status in ("booked", "lost"):
-                    cancel_pending_followups_for_lead(
-                        conn, lead_id, reason=f"lead_{status}"
+                try:
+                    updated = update_lead(
+                        conn,
+                        int(tenant["id"]),
+                        lead_id,
+                        status=status,
+                        notes=notes,
+                        commit=False,
                     )
+                    if status in ("booked", "lost"):
+                        cancel_pending_followups_for_lead(
+                            conn, lead_id, reason=f"lead_{status}"
+                        )
                     conn.commit()
+                except Exception:
+                    conn.rollback()
+                    raise
             finally:
                 conn.close()
 

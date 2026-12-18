@@ -176,12 +176,18 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 
 CREATE INDEX IF NOT EXISTS idx_leads_tenant_status ON leads(tenant_id, status);
-CREATE INDEX IF NOT EXISTS idx_leads_optout_token ON leads(optout_token);
+CREATE INDEX IF NOT EXISTS idx_leads_tenant_id_desc ON leads(tenant_id, id DESC);
 CREATE INDEX IF NOT EXISTS idx_followups_status_sched ON followups(status, scheduled_for);
 CREATE INDEX IF NOT EXISTS idx_followups_tenant_lead ON followups(tenant_id, lead_id);
+CREATE INDEX IF NOT EXISTS idx_followups_lead_status ON followups(lead_id, status);
 CREATE INDEX IF NOT EXISTS idx_widget_events_tenant_type ON widget_events(tenant_id, event_type);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(payment_status);
-CREATE INDEX IF NOT EXISTS idx_orders_token ON orders(access_token);
+CREATE INDEX IF NOT EXISTS idx_orders_tenant_id ON orders(tenant_id);
+CREATE INDEX IF NOT EXISTS idx_users_lower_email ON users(LOWER(email));
+CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+DROP INDEX IF EXISTS idx_leads_optout_token;
+DROP INDEX IF EXISTS idx_orders_token;
 """
 
 
@@ -762,6 +768,7 @@ def update_lead(
     lead_id: int,
     status: str | None = None,
     notes: str | None = None,
+    commit: bool = True,
 ) -> dict[str, Any] | None:
     existing = get_lead_by_id(conn, tenant_id, lead_id)
     if existing is None:
@@ -779,7 +786,8 @@ def update_lead(
         "UPDATE leads SET status = ?, notes = ?, updated_at = ? WHERE id = ? AND tenant_id = ?",
         (new_status, new_notes, now, lead_id, tenant_id),
     )
-    conn.commit()
+    if commit:
+        conn.commit()
     return get_lead_by_id(conn, tenant_id, lead_id)
 
 
@@ -1185,12 +1193,13 @@ def seed_demo_data(db_path: str | Path) -> None:
             or config.DEVISMTL_ADMIN_EMAIL
             or "admin@devismtl.ca"
         ).strip().lower()
-        admin_pass = (
+        explicit_pass = (
             os.environ.get("DEVISMTL_ADMIN_PASSWORD")
             or config.DEVISMTL_ADMIN_PASSWORD
-            or "Montreal2026!"
-        )
-        if admin_email and get_user_by_email(conn, admin_email) is None:
+            or ""
+        ).strip()
+        admin_pass = explicit_pass or ("Montreal2026!" if config.is_demo_mode() else "")
+        if admin_email and admin_pass and get_user_by_email(conn, admin_email) is None:
             conn.execute(
                 "INSERT INTO users (email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)",
                 (

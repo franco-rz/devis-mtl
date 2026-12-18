@@ -2119,6 +2119,16 @@
       document.getElementById('preview-modal-overlay').classList.add('hidden');
     });
 
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      ['new-tenant-overlay', 'lead-drawer-overlay', 'preview-modal-overlay'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) {
+          el.classList.add('hidden');
+        }
+      });
+    });
+
     document.getElementById('save-integrations-btn').addEventListener('click', async () => {
       if (!state.tenant) return;
       const nextConfig = {

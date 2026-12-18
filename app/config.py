@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+import ipaddress
 import os
 from pathlib import Path
 import re
@@ -116,6 +117,10 @@ DEVISMTL_SECRET_KEY: str = get_or_create_secret_key()
 DEVISMTL_DEMO_MODE: bool = _parse_bool(os.environ.get("DEVISMTL_DEMO_MODE"), True)
 DEVISMTL_ADMIN_EMAIL: str = os.environ.get("DEVISMTL_ADMIN_EMAIL", "").strip()
 DEVISMTL_ADMIN_PASSWORD: str = os.environ.get("DEVISMTL_ADMIN_PASSWORD", "")
+DEVISMTL_TRUSTED_PROXIES: str = os.environ.get(
+    "DEVISMTL_TRUSTED_PROXIES", "127.0.0.1,::1"
+).strip()
+DEVISMTL_ALLOWED_HOSTS: str = os.environ.get("DEVISMTL_ALLOWED_HOSTS", "").strip()
 
 SMTP_HOST: str = os.environ.get("SMTP_HOST", "").strip()
 SMTP_PORT: int = _parse_int(os.environ.get("SMTP_PORT"), 587)
@@ -141,12 +146,63 @@ def is_demo_mode() -> bool:
     return _parse_bool(raw, DEVISMTL_DEMO_MODE)
 
 
+def is_trusted_proxy(ip_str: str | None) -> bool:
+    """Return True when ip_str is in DEVISMTL_TRUSTED_PROXIES (defaults to loopback)."""
+    if not ip_str:
+        return False
+    try:
+        addr = ipaddress.ip_address(ip_str.strip())
+    except ValueError:
+        return False
+
+    raw = os.environ.get("DEVISMTL_TRUSTED_PROXIES")
+    if raw is None:
+        raw = DEVISMTL_TRUSTED_PROXIES
+    if not raw.strip():
+        return False
+
+    for entry in raw.split(","):
+        token = entry.strip()
+        if not token:
+            continue
+        try:
+            if "/" in token:
+                if addr in ipaddress.ip_network(token, strict=False):
+                    return True
+            elif addr == ipaddress.ip_address(token):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _get_allowed_hosts() -> set[str]:
+    """Return lowercase allowed hostnames (without port) for Host header validation."""
+    raw = os.environ.get("DEVISMTL_ALLOWED_HOSTS")
+    if raw is None:
+        raw = DEVISMTL_ALLOWED_HOSTS
+    hosts: set[str] = set()
+    if raw.strip():
+        for entry in raw.split(","):
+            token = entry.strip().lower()
+            if token:
+                hosts.add(token)
+        return hosts
+
+    hosts.update({"localhost", "127.0.0.1", "::1", "[::1]"})
+    configured_host = DEVISMTL_HOST.strip().lower()
+    if configured_host and configured_host not in ("0.0.0.0", "::", "[::]"):
+        hosts.add(configured_host)
+    return hosts
+
+
 def infer_base_url(
     host_header: str | None = None,
     forwarded_proto: str | None = None,
     configured_base_url: str | None = None,
+    trust_forwarded_proto: bool = False,
 ) -> str:
-    """Resolve the public base URL safely from config or validated HTTP headers."""
+    """Resolve the public base URL safely from config or allowlisted HTTP headers."""
     configured = (
         configured_base_url
         if configured_base_url is not None
@@ -155,11 +211,21 @@ def infer_base_url(
     if configured and configured.lower().startswith(("http://", "https://")):
         return configured.rstrip("/")
 
-    scheme_raw = (forwarded_proto or "http").split(",", 1)[0].strip().lower()
-    scheme = scheme_raw if scheme_raw in ("http", "https") else "http"
+    scheme = "http"
+    if trust_forwarded_proto and forwarded_proto:
+        scheme_raw = forwarded_proto.split(",", 1)[0].strip().lower()
+        if scheme_raw in ("http", "https"):
+            scheme = scheme_raw
+
     host = (host_header or "").strip()
     m = _VALID_HOST_RE.fullmatch(host)
     if m and (m.group(1) is None or 1 <= int(m.group(1)) <= 65535):
-        return f"{scheme}://{host}".rstrip("/")
+        hostname = host.rsplit(":", 1)[0] if (m.group(1) is not None) else host
+        allowed = _get_allowed_hosts()
+        if host.lower() in allowed or hostname.lower() in allowed:
+            return f"{scheme}://{host}".rstrip("/")
 
-    return f"http://{DEVISMTL_HOST}:{DEVISMTL_PORT}"
+    fallback_host = DEVISMTL_HOST.strip()
+    if not fallback_host or fallback_host in ("0.0.0.0", "::", "[::]"):
+        fallback_host = "127.0.0.1"
+    return f"http://{fallback_host}:{DEVISMTL_PORT}"
