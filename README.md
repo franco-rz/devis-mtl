@@ -94,4 +94,4 @@ Setup, configuration, deployment, the API, the database and security details are
 
 ## License
 
-MIT.
+DevisMTL is open source under the [MIT License](LICENSE).

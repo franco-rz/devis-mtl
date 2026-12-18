@@ -210,3 +210,9 @@ Demo videos were recorded from the real running app (1920×1080, 30 fps, H.264 C
 ## Logo
 
 The logo is [`marketing/assets/logo.png`](../marketing/assets/logo.png), shown at the top of the README. The app serves a copy from [`app/static/logo.png`](../app/static/logo.png) for the landing page, admin dashboard and quote/order pages. Other marketing creatives live in [`marketing/assets/`](../marketing/assets/).
+
+## License
+
+The source code is MIT-licensed (see [LICENSE](../LICENSE)), Copyright (c) 2026 Franco Reyes.
+
+The commercial license keys that `billing.py` issues to customers are SaaS entitlement keys that unlock in-app features. They are not a source-code license and have nothing to do with the MIT license.
