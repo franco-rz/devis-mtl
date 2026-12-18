@@ -50,9 +50,6 @@ In Greater Montreal and across Quebec, **60%+ of homeowners hire the first contr
 | :--- | :---: | :---: | :--- |
 | **Essentiel** | **$29 / mo** | **$23.20 / mo** (`$278.40/yr`) | 1 bilingual Shadow DOM widget, up to 100 quotes/mo, all 422 QC FSAs, exact TPS/TVQ, CSV export, Law 25 audit log |
 | **Pro** | **$79 / mo** | **$63.20 / mo** (`$758.40/yr`) | **Unlimited quotes**, Good/Better/Best tiers, job photos, RBQ PDF quotes, white-label, automated Email + SMS follow-ups, CRM, HMAC webhooks, truck QR |
-| **Multi-Équipes / Agency** | **$149 / mo** | **$119.20 / mo** (`$1,430.40/yr`) | Up to **5 brands/divisions**, advanced FSA routing, dedicated SMTP/Resend/Twilio, priority Quebec onboarding |
-| **Turnkey Setup Add-On** | **$199 one-time** | **$199 one-time** | We import your rate card, configure postal surcharges, and embed on WordPress/Wix/Shopify in 24h |
-
 
 ---
 
