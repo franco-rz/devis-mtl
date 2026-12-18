@@ -472,11 +472,6 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
                 self._send_error_json(404, "checkout.html not found.", path)
             return
 
-        if path == "/promo":
-            if not self._serve_static_file("promo.html", path, "text/html; charset=utf-8"):
-                self._send_error_json(404, "promo.html not found.", path)
-            return
-
         if path == "/widget.js":
             self._serve_widget_js(path)
             return

@@ -379,8 +379,8 @@ class TestDevisMTLIntegration(unittest.TestCase):
         self.assertEqual(st_after_out, 401)
 
     def test_simulator_checkout_promo_postal_directory_and_orders(self) -> None:
-        # New public pages & promotional assets load
-        for route in ("/simulator", "/checkout", "/promo", "/static/promo/ad-square.jpg", "/static/promo/ad-story.jpg", "/static/promo/banner-wide.jpg"):
+        # New public pages load
+        for route in ("/simulator", "/checkout"):
             st, _, body = self._req("GET", route, use_cookies=False)
             self.assertEqual(st, 200, route)
             self.assertGreater(len(body), 100, route)
