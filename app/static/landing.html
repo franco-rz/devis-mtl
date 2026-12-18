@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevisMTL — Soumissions instantanées &amp; suivis automatisés pour le Grand Montréal</title>
+  <link rel="icon" type="image/png" href="/static/logo.png">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --ink-soft: #64748b;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+      --dark: #0b1120;
+      --dark-card: #131c31;
+      --radius: 14px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 30px -10px rgba(15, 23, 42, 0.12);
+      --shadow-lg: 0 24px 48px -12px rgba(15, 23, 42, 0.18);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1d4ed8, #059669);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+      overflow: hidden;
+    }
+    .brand-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+    .nav-links a:hover { color: var(--primary); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .lang-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(29, 78, 216, 0.25);
+    }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { background: var(--surface-alt); border-color: #cbd5e1; }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.18); }
+    .btn-sm { padding: 7px 13px; font-size: 0.82rem; border-radius: 8px; }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      background: radial-gradient(1200px 600px at 80% -10%, rgba(37, 99, 235, 0.14), transparent),
+                  radial-gradient(900px 500px at 10% 10%, rgba(5, 150, 105, 0.10), transparent),
+                  linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      padding: 56px 0 72px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 40px;
+      align-items: start;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .eyebrow-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    h1 {
+      font-size: clamp(2.1rem, 4vw, 3.15rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin: 0 0 18px;
+      color: var(--ink);
+    }
+    .hero-lead {
+      font-size: 1.12rem;
+      color: var(--ink-muted);
+      margin: 0 0 26px;
+      max-width: 560px;
+    }
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .hero-trust {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+    .trust-stat strong {
+      display: block;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .trust-stat span {
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+    }
+
+    /* Live Demo Card */
+    .demo-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .demo-topbar {
+      background: var(--dark);
+      color: #fff;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .demo-topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .demo-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #93c5fd;
+    }
+    .demo-slug-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 3px 9px;
+      border-radius: 999px;
+      color: #e2e8f0;
+    }
+    .industry-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .industry-tab {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .industry-tab:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .industry-tab.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+    }
+    .demo-widget-mount {
+      padding: 18px;
+      min-height: 460px;
+      background: #f8fafc;
+    }
+    .demo-loading {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 0.92rem;
+    }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    .section-head {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 44px;
+    }
+    .section-kicker {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .section-head h2 {
+      font-size: clamp(1.7rem, 3vw, 2.35rem);
+      letter-spacing: -0.025em;
+      margin: 0 0 12px;
+      line-height: 1.15;
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 1.03rem;
+    }
+
+    /* Compatibility Strip */
+    .compat-section {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .platform-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .platform-card {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .platform-card span {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--accent);
+    }
+    .compat-cta-box {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #fff;
+      border-radius: 16px;
+      padding: 26px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .compat-cta-box h3 { margin: 0 0 6px; font-size: 1.2rem; }
+    .compat-cta-box p { margin: 0; color: #cbd5e1; font-size: 0.94rem; max-width: 640px; }
+
+    /* Features Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .feature-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .feature-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+    }
+    .feature-card h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .feature-card p { margin: 0; color: var(--ink-muted); font-size: 0.92rem; }
+
+    /* ROI Calculator */
+    .roi-section {
+      background: var(--dark);
+      color: #fff;
+    }
+    .roi-section .section-kicker { color: #34d399; }
+    .roi-section .section-head p { color: #cbd5e1; }
+    .roi-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+    .roi-controls, .roi-results {
+      background: var(--dark-card);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 28px;
+    }
+    .slider-group { margin-bottom: 24px; }
+    .slider-group:last-child { margin-bottom: 0; }
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      gap: 10px;
+    }
+    .slider-header label { font-weight: 600; font-size: 0.95rem; color: #e2e8f0; }
+    .slider-val {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #60a5fa;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #3b82f6;
+      cursor: pointer;
+      height: 6px;
+    }
+    .roi-results {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(160deg, #172554 0%, #0f172a 100%);
+      border-color: rgba(59, 130, 246, 0.35);
+    }
+    .roi-metric { margin-bottom: 20px; }
+    .roi-metric-label { font-size: 0.85rem; color: #93c5fd; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .roi-metric-value {
+      font-size: clamp(2rem, 3.4vw, 2.75rem);
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.1;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .roi-sub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding: 16px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 20px;
+    }
+    .roi-sub-item span { display: block; font-size: 0.78rem; color: #94a3b8; }
+    .roi-sub-item strong { font-size: 1.2rem; color: #34d399; }
+
+    /* Marketplace Comparison */
+    .compare-section {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .compare-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-md);
+    }
+    .compare-table {
+      width: 100%;
+      min-width: 920px;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+    .compare-table th,
+    .compare-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .compare-table tbody tr:last-child td { border-bottom: 0; }
+    .compare-table tbody tr:hover td { background: #f8fafc; }
+    .compare-table tbody tr:hover td.col-devismtl { background: #e0edff; }
+    .compare-table thead th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--ink);
+      border-bottom: 1px solid var(--border);
+      vertical-align: bottom;
+      padding-top: 18px;
+      padding-bottom: 16px;
+    }
+    .compare-table th:first-child,
+    .compare-table td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 230px;
+    }
+    .compare-table thead th:first-child {
+      background: var(--surface-alt);
+      z-index: 3;
+    }
+    .compare-table tbody tr:hover td:first-child { background: #f8fafc; }
+    .compare-table th.col-devismtl,
+    .compare-table td.col-devismtl {
+      background: var(--primary-soft);
+      border-left: 2px solid var(--primary);
+      border-right: 2px solid var(--primary);
+      min-width: 175px;
+    }
+    .compare-table thead th.col-devismtl {
+      background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 100%);
+      border-top: 3px solid var(--primary);
+      color: #1e3a8a;
+    }
+    .compare-table tbody tr:last-child td.col-devismtl {
+      border-bottom: 2px solid var(--primary);
+    }
+    .cmp-brand {
+      display: block;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+    .cmp-sub {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+    .cmp-winner-pill {
+      display: inline-block;
+      margin-bottom: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .cmp-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      line-height: 1.35;
+    }
+    .cmp-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      font-size: 0.84rem;
+    }
+    .cmp-yes { color: #047857; }
+    .cmp-partial { color: #b45309; }
+    .cmp-no { color: #94a3b8; }
+    .cmp-note {
+      font-size: 0.76rem;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+    .compare-footnote {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+    }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      align-items: stretch;
+    }
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+    }
+    .price-card.featured {
+      border: 2px solid var(--primary);
+      box-shadow: var(--shadow-lg);
+      transform: translateY(-4px);
+    }
+    .popular-badge {
+      position: absolute;
+      top: -13px;
+      right: 22px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .price-name { font-size: 1.15rem; font-weight: 800; margin: 0 0 6px; }
+    .price-desc { font-size: 0.88rem; color: var(--ink-soft); margin: 0 0 18px; min-height: 40px; }
+    .price-amount {
+      font-size: 2.35rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 4px;
+    }
+    .price-amount span { font-size: 0.95rem; font-weight: 500; color: var(--ink-soft); }
+    .price-tax { font-size: 0.78rem; color: var(--ink-soft); margin-bottom: 20px; }
+    .price-list {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+    .price-list li::before {
+      content: "✓";
+      color: var(--accent);
+      font-weight: 800;
+      margin-right: 8px;
+    }
+
+    /* Pricing Toggle & Guarantee */
+    .billing-switch-wrap {
+      display: flex;
+      justify-content: center;
+      margin: -14px 0 28px;
+    }
+    .billing-switch {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+    }
+    .billing-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 7px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .billing-switch button.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(29, 78, 216, 0.25);
+    }
+    .guarantee-strip {
+      margin-top: 26px;
+      padding: 16px 20px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 30px;
+    }
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .faq-item summary {
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after { content: "+"; font-size: 1.15rem; color: var(--primary); font-weight: 800; }
+    .faq-item[open] summary::after { content: "−"; }
+    .faq-item p { margin: 10px 0 0; font-size: 0.88rem; color: var(--ink-muted); }
+
+    /* Footer */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 36px 0;
+      color: var(--ink-soft);
+      font-size: 0.88rem;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .footer-links a:hover { color: var(--primary); }
+
+    @media (max-width: 980px) {
+      .hero-grid, .roi-grid, .pricing-grid, .features-grid, .faq-grid {
+        grid-template-columns: 1fr;
+      }
+      .price-card.featured { transform: none; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 600px) {
+      .hero-trust { grid-template-columns: 1fr; }
+      .header-inner { height: auto; padding: 10px 0; flex-wrap: wrap; }
+    }
+  </style>
+  <script src="/widget.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark"><img src="/static/logo.png" alt="DevisMTL"></span>
+        <span>DevisMTL</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#demo" data-i18n="nav_demo">Démo en direct</a>
+        <a href="/simulator" data-i18n="nav_sim">Simulateur</a>
+        <a href="#features" data-i18n="nav_features">Avantages</a>
+        <a href="#roi" data-i18n="nav_roi">Calculateur ROI</a>
+        <a href="/promo" data-i18n="nav_promo">Promotion</a>
+        <a href="#pricing" data-i18n="nav_pricing">Tarifs</a>
+      </nav>
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang-btn="fr">FR</button>
+          <button type="button" class="lang-btn" data-lang-btn="en">EN</button>
+        </div>
+        <a href="/checkout?plan=pro" class="btn btn-primary" data-i18n="nav_buy">Commander →</a>
+        <a href="/admin" class="btn btn-outline" data-i18n="nav_admin">Admin</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="demo">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span data-i18n="hero_eyebrow">Conçu pour le Grand Montréal • Loi 96 &amp; Loi 25</span>
+          </div>
+          <h1 data-i18n="hero_title">Soumissions instantanées &amp; suivis automatisés pour entreprises du Grand Montréal</h1>
+          <p class="hero-lead" data-i18n="hero_lead">
+            Transformez chaque visiteur en soumission qualifiée en 45 secondes avec calcul automatique des zones (Montréal, Laval, Rive-Sud, Rive-Nord), taxes TPS/TVQ et séquences de relance automatisées.
+          </p>
+          <div class="hero-ctas">
+            <a href="/simulator" class="btn btn-primary" data-i18n="cta_sim">Ouvrir le Simulateur →</a>
+            <a href="/checkout?plan=pro" class="btn btn-outline" data-i18n="cta_buy">Acheter ce widget</a>
+            <a href="/promo" class="btn btn-outline" data-i18n="cta_promo">Kit Promotion &amp; Pubs</a>
+          </div>
+          <div class="hero-trust">
+            <div class="trust-stat">
+              <strong>&lt; 60 s</strong>
+              <span data-i18n="stat_1">Installation 1 ligne de code</span>
+            </div>
+            <div class="trust-stat">
+              <strong>5 % + 9,975 %</strong>
+              <span data-i18n="stat_2">Calcul TPS/TVQ intégré</span>
+            </div>
+            <div class="trust-stat">
+              <strong>G · H · J</strong>
+              <span data-i18n="stat_3">Tous les codes postaux du Québec</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-shell" id="demo-card">
+          <div class="demo-topbar">
+            <div class="demo-topbar-row">
+              <span class="demo-label" data-i18n="demo_live_badge">Démo interactive réelle (widget.js)</span>
+              <span class="demo-slug-pill" id="demo-tenant-pill">menage-montreal</span>
+            </div>
+            <div class="industry-tabs" id="industry-tabs">
+              <button type="button" class="industry-tab active" data-tenant="menage-montreal" data-i18n="ind_cleaning">Entretien ménager</button>
+              <button type="button" class="industry-tab" data-tenant="deneigement-nord" data-i18n="ind_snow">Déneigement</button>
+              <button type="button" class="industry-tab" data-tenant="demenagement-plateau" data-i18n="ind_moving">Déménagement</button>
+              <button type="button" class="industry-tab" data-tenant="paysagement-rive" data-i18n="ind_landscaping">Paysagement</button>
+              <button type="button" class="industry-tab" data-tenant="lavage-pro-mtl" data-i18n="ind_pressure">Lavage à pression</button>
+              <button type="button" class="industry-tab" data-tenant="thermopompe-mtl" data-i18n="ind_heat_pump">Thermopompes</button>
+            </div>
+          </div>
+          <div class="demo-widget-mount" id="landing-widget-mount">
+            <div class="demo-loading" data-i18n="demo_loading">Chargement du widget de soumission DevisMTL...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="compat-section" id="compat">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker" data-i18n="compat_kicker">Compatibilité universelle Shadow DOM</div>
+          <h2 data-i18n="compat_title">Fonctionne sur n'importe quel site web, sans conflit CSS</h2>
+          <p data-i18n="compat_desc">
+            Que votre site roule sur WordPress, Wix, Squarespace ou une app React sur mesure, notre widget isolé par Shadow DOM s'affiche parfaitement dès la première seconde.
+          </p>
+        </div>
+
+        <div class="platform-grid">
+          <div class="platform-card">WordPress<span>Elementor / WPCode</span></div>
+          <div class="platform-card">Wix<span>Embed HTML</span></div>
+          <div class="platform-card">Squarespace<span>Code Block</span></div>
+          <div class="platform-card">Shopify<span>theme.liquid</span></div>
+          <div class="platform-card">Webflow<span>Custom Embed</span></div>
+          <div class="platform-card">GoDaddy<span>HTML Section</span></div>
+          <div class="platform-card">React / Next.js<span>SPA Ready</span></div>
+        </div>
+
+        <div class="compat-cta-box">
+          <div>
+            <h3 data-i18n="lab_title">Testez l'isolation CSS en conditions réelles</h3>
+            <p data-i18n="lab_desc">
+              Visitez notre Labo de compatibilité pour voir le widget DevisMTL tourner sur des pages simulant des thèmes WordPress, Wix, Shopify et Bootstrap agressifs.
+            </p>
+          </div>
+          <a href="/demo-hosts" class="btn btn-ghost" data-i18n="lab_btn">Ouvrir /demo-hosts →</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker" data-i18n="feat_kicker">Bâti pour les entrepreneurs d'ici</div>
+          <h2 data-i18n="feat_title">Tout ce qu'il faut pour closer plus de soumissions à Montréal</h2>
+          <p data-i18n="feat_desc">
+            Fini les formulaires génériques qui dorment dans une boîte courriel. DevisMTL chiffre, segmente par secteur et relance automatiquement.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon">96</div>
+            <h3 data-i18n="f1_title">Bilinguisme Loi 96 natif</h3>
+            <p data-i18n="f1_desc">Français par défaut avec bascule instantanée FR/EN dans le widget, les courriels de suivi et les pages de soumission publiques.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">%</div>
+            <h3 data-i18n="f2_title">TPS (5 %) &amp; TVQ (9,975 %) exactes</h3>
+            <p data-i18n="f2_desc">Ventilation transparente sous-total, TPS, TVQ et fourchette estimée, avec affichage optionnel de vos numéros d'inscription.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">QC</div>
+            <h3 data-i18n="f3_title">Codes postaux Montréal, Laval, Rive-Sud &amp; Québec</h3>
+            <p data-i18n="f3_desc">Détection complète des secteurs H (Montréal &amp; Laval), J (Rive-Sud, Rive-Nord, Estrie, Outaouais) et G (Québec, Mauricie, Saguenay, Est) avec frais de déplacement.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">25</div>
+            <h3 data-i18n="f4_title">Conformité Loi 25 &amp; LCAP (CASL)</h3>
+            <p data-i18n="f4_desc">Journalisation horodatée du consentement, version de politique, empreinte IP anonymisée, lien de désabonnement en 1 clic et suppression définitive.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">⚡</div>
+            <h3 data-i18n="f5_title">Suivis automatisés multi-étapes</h3>
+            <p data-i18n="f5_desc">Relances courriel, SMS ou webhook configurables (ex. +5 min, +24 h, +72 h) avec jetons dynamiques et arrêt automatique si le client réserve.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">QR</div>
+            <h3 data-i18n="f6_title">Lien direct &amp; Code QR camion</h3>
+            <p data-i18n="f6_desc">Chaque client reçoit une page dédiée (/q/votre-entreprise) et un code QR vectoriel prêt à imprimer sur vos véhicules, factures et accroche-portes.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="roi-section" id="roi">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker" data-i18n="roi_kicker">Calculateur de rentabilité</div>
+          <h2 data-i18n="roi_title">Combien de contrats manquez-vous chaque mois?</h2>
+          <p data-i18n="roi_desc">
+            Les clients du Grand Montréal choisissent le premier entrepreneur qui répond avec un prix clair. Estimez vos revenus récupérés en CAD.
+          </p>
+        </div>
+
+        <div class="roi-grid">
+          <div class="roi-controls">
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="roi-leads" data-i18n="roi_l1">Demandes perdues ou non répondues / mois</label>
+                <span class="slider-val" id="roi-leads-val">25</span>
+              </div>
+              <input type="range" id="roi-leads" min="5" max="100" step="1" value="25">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="roi-value" data-i18n="roi_l2">Valeur moyenne d'un contrat ($ CAD)</label>
+                <span class="slider-val" id="roi-value-val">450 $</span>
+              </div>
+              <input type="range" id="roi-value" min="150" max="3000" step="25" value="450">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="roi-rate" data-i18n="roi_l3">Taux de conversion avec réponse instantanée (%)</label>
+                <span class="slider-val" id="roi-rate-val">35 %</span>
+              </div>
+              <input type="range" id="roi-rate" min="10" max="70" step="1" value="35">
+            </div>
+          </div>
+
+          <div class="roi-results">
+            <div>
+              <div class="roi-metric">
+                <div class="roi-metric-label" data-i18n="roi_annual_label">Revenus annuels récupérés estimés</div>
+                <div class="roi-metric-value" id="roi-annual">47 250 $ CAD</div>
+              </div>
+              <div class="roi-sub-grid">
+                <div class="roi-sub-item">
+                  <span data-i18n="roi_monthly_label">Par mois</span>
+                  <strong id="roi-monthly">3 938 $ CAD</strong>
+                </div>
+                <div class="roi-sub-item">
+                  <span data-i18n="roi_mult_label">Retour sur le forfait Pro (79 $)</span>
+                  <strong id="roi-mult">49,8×</strong>
+                </div>
+              </div>
+            </div>
+            <a href="/admin" class="btn btn-primary" style="width:100%;" data-i18n="roi_cta">Démarrer avec la démo Admin →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="compare-section" id="compare">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker" data-i18n="cmp_kicker">Comparaison avec le marché</div>
+          <h2 data-i18n="cmp_title">Pourquoi les entrepreneurs du Québec choisissent DevisMTL</h2>
+          <p data-i18n="cmp_desc">
+            Les calculateurs américains ignorent la TPS/TVQ, la Loi 96 et les secteurs de Montréal. Les plugins bon marché sont limités à WordPress et sans suivis automatisés.
+          </p>
+        </div>
+
+        <div class="compare-scroll">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th data-i18n="cmp_col_feat">Critère / Fonctionnalité</th>
+                <th class="col-devismtl">
+                  <span class="cmp-winner-pill" data-i18n="cmp_badge_qc">Bâti pour le Québec</span>
+                  <span class="cmp-brand">DevisMTL</span>
+                  <span class="cmp-sub">29–149 $ CAD / mois</span>
+                </th>
+                <th>
+                  <span class="cmp-brand">ResponsiBid</span>
+                  <span class="cmp-sub">~$179–$229 USD / mo</span>
+                </th>
+                <th>
+                  <span class="cmp-brand">Stylish Cost Calc.</span>
+                  <span class="cmp-sub">~$79–$199 USD / yr</span>
+                </th>
+                <th>
+                  <span class="cmp-brand">ConvertCalculator</span>
+                  <span class="cmp-sub">~$20–$40+ USD / mo</span>
+                </th>
+                <th>
+                  <span class="cmp-brand">Elfsight</span>
+                  <span class="cmp-sub">~$4–$15 USD / mo</span>
+                </th>
+                <th>
+                  <span class="cmp-brand">Calconic</span>
+                  <span class="cmp-sub">~$5–$7+ USD / mo</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="cmp_r1">Prix mensuel</td>
+                <td class="col-devismtl">
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes">29–149 $ CAD</span>
+                    <span class="cmp-note" data-i18n="cmp_r1_dm">Facturé en CAD, 70 % moins cher</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial">~$179–$229 USD</span>
+                    <span class="cmp-note" data-i18n="cmp_r1_rb">~250–320 $+ CAD/mois</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes">~$79–$199 USD/an</span>
+                    <span class="cmp-note" data-i18n="cmp_r1_sc">Plugin WordPress uniquement</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial">~$20–$40+ USD</span>
+                    <span class="cmp-note" data-i18n="cmp_r1_cc">Selon volume &amp; options</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes">~$4–$15 USD</span>
+                    <span class="cmp-note" data-i18n="cmp_r1_el">Calculateur basique uniquement</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes">~$5–$7+ USD</span>
+                    <span class="cmp-note" data-i18n="cmp_r1_ca">Calculateur basique uniquement</span>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td data-i18n="cmp_r2">Compatibilité tout site (WordPress, Wix, Shopify, Webflow, HTML) via Shadow DOM</td>
+                <td class="col-devismtl">
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes">✓ Shadow DOM</span>
+                    <span class="cmp-note" data-i18n="cmp_r2_dm">Zéro conflit CSS + Iframe &amp; QR</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial">~ Embed / Script</span>
+                    <span class="cmp-note" data-i18n="cmp_r2_rb">Sans isolation Shadow DOM</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no">✕ WordPress seul</span>
+                    <span class="cmp-note" data-i18n="cmp_r2_sc">Incompatible Wix / Shopify / Webflow</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial">~ Script / Iframe</span>
+                    <span class="cmp-note" data-i18n="cmp_r2_cc">Sans isolation Shadow DOM native</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial">~ Script / Iframe</span>
+                    <span class="cmp-note" data-i18n="cmp_r2_el">Embed widget standard</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial">~ Script / Iframe</span>
+                    <span class="cmp-note" data-i18n="cmp_r2_ca">Embed widget standard</span>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td data-i18n="cmp_r3">Forfaits Essentiel / Recommandé / Premium (Good/Better/Best)</td>
+                <td class="col-devismtl">
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes" data-i18n="cmp_yes_native">✓ Natif</span>
+                    <span class="cmp-note" data-i18n="cmp_r3_dm">3 paliers comparés en 1 clic</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes" data-i18n="cmp_yes_native">✓ Natif</span>
+                    <span class="cmp-note" data-i18n="cmp_r3_rb">Cœur du modèle Good/Better/Best</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no_manual">✕ Manuel</span>
+                    <span class="cmp-note" data-i18n="cmp_r3_sc">Liste de prix simple</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_diy">~ Bricolage formules</span>
+                    <span class="cmp-note" data-i18n="cmp_r3_cc">À bâtir manuellement</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td data-i18n="cmp_r4">Téléversement photos chantier</td>
+                <td class="col-devismtl">
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes" data-i18n="cmp_yes_included">✓ Inclus</span>
+                    <span class="cmp-note" data-i18n="cmp_r4_dm">Aperçu CRM + lien sécurisé</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_tier">~ Selon forfait</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_paid">~ Add-on / Pro</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_tier">~ Forfait payant</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td data-i18n="cmp_r5">Soumission PDF officielle + Licence RBQ</td>
+                <td class="col-devismtl">
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes" data-i18n="cmp_yes_included">✓ Inclus</span>
+                    <span class="cmp-note" data-i18n="cmp_r5_dm">PDF imprimable + badge RBQ &amp; assuré</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_pdf">~ Proposition US</span>
+                    <span class="cmp-note" data-i18n="cmp_r5_rb">Sans champ RBQ natif</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_pdf_gen">~ PDF générique</span>
+                    <span class="cmp-note" data-i18n="cmp_r5_sc">Sans structure RBQ/TPS/TVQ</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_pdf_paid">~ PDF (forfait sup.)</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td data-i18n="cmp_r6">TPS (5 %) + TVQ (9,975 %) automatiques</td>
+                <td class="col-devismtl">
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes" data-i18n="cmp_yes_native">✓ Natif</span>
+                    <span class="cmp-note" data-i18n="cmp_r6_dm">Ventilation exacte + numéros TPS/TVQ</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no_single_tax">✕ Taxe simple US</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_manual">~ Taux unique manuel</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_formula">~ Formule manuelle</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_formula">~ Formule manuelle</span>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td data-i18n="cmp_r7">Codes postaux Québec complet (G, H, J)</td>
+                <td class="col-devismtl">
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes" data-i18n="cmp_yes_native">✓ Natif</span>
+                    <span class="cmp-note" data-i18n="cmp_r7_dm">Montréal, Laval, Rive-Sud, Rive-Nord &amp; Régions</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_zip">~ ZIP US / manuel</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td data-i18n="cmp_r8">Bilinguisme natif Loi 96 (FR/EN) &amp; Conformité Loi 25 / LCAP (CASL)</td>
+                <td class="col-devismtl">
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes" data-i18n="cmp_yes_100">✓ 100 % Conforme</span>
+                    <span class="cmp-note" data-i18n="cmp_r8_dm">Audit IP/horodatage + opt-out 1 clic</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no_en">✕ Anglais / US</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_tr">~ Traduction manuelle</span>
+                    <span class="cmp-note" data-i18n="cmp_r8_sc">Sans journal Loi 25</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_dup">~ Dupliquer formulaires</span>
+                    <span class="cmp-note" data-i18n="cmp_r8_sc">Sans journal Loi 25</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no_basic">✕ Non / Manuel</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no_basic">✕ Non / Manuel</span>
+                  </div>
+                </td>
+              </tr>
+
+              <tr>
+                <td data-i18n="cmp_r9">Séquences de suivis automatisés (Email / SMS / Webhook)</td>
+                <td class="col-devismtl">
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes" data-i18n="cmp_yes_included">✓ Inclus</span>
+                    <span class="cmp-note" data-i18n="cmp_r9_dm">Multi-étapes + arrêt si réservé</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-yes" data-i18n="cmp_yes_included">✓ Inclus</span>
+                    <span class="cmp-note" data-i18n="cmp_r9_rb">Email / SMS intégrés</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no_email_only">✕ Courriel unique</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-partial" data-i18n="cmp_partial_zap">~ Via Zapier externe</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="cmp-cell">
+                    <span class="cmp-status cmp-no" data-i18n="cmp_no">✕ Non</span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="compare-footnote">
+          <span data-i18n="cmp_footnote">Tarifs concurrents observés publiquement en USD au moment de la rédaction; peuvent varier selon les forfaits et taux de change.</span>
+          <a href="#pricing" class="btn btn-outline btn-sm" data-i18n="cmp_cta">Voir nos forfaits en CAD →</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker" data-i18n="price_kicker">Tarification transparente en CAD</div>
+          <h2 data-i18n="price_title">Un seul contrat signé paie votre année complète</h2>
+          <p data-i18n="price_desc">Sans contrat à long terme. Mise en route en quelques minutes avec nos modèles préconfigurés pour le Québec.</p>
+        </div>
+
+        <div class="billing-switch-wrap">
+          <div class="billing-switch" role="group" aria-label="Billing Cycle">
+            <button type="button" class="active" data-billing-btn="monthly" data-i18n="bill_monthly">Mensuel</button>
+            <button type="button" class="billing-switch-btn" data-billing-btn="annual" data-i18n="bill_annual">Annuel (-20 %)</button>
+          </div>
+        </div>
+
+        <div class="pricing-grid">
+          <div class="price-card">
+            <h3 class="price-name" data-i18n="p1_name">Essentiel</h3>
+            <p class="price-desc" data-i18n="p1_desc">Moins cher que ConvertCalculator &amp; Jobber — idéal pour travailleur autonome au Québec.</p>
+            <div class="price-amount"><span class="price-num" data-monthly="29" data-annual="23.20">29</span> $ <span data-i18n="per_month">/ mois</span></div>
+            <div class="price-tax" data-i18n="plus_tax">+ TPS / TVQ</div>
+            <ul class="price-list">
+              <li data-i18n="p1_f1">1 widget de soumission bilingue FR/EN</li>
+              <li data-i18n="p1_f2">Calcul TPS/TVQ &amp; tous codes postaux QC</li>
+              <li data-i18n="p1_f3">Jusqu'à 100 soumissions / mois</li>
+              <li data-i18n="p1_f4">Export CSV &amp; conformité Loi 25</li>
+            </ul>
+            <a href="/checkout?plan=essential" class="btn btn-outline plan-cta-link" data-plan="essential" data-i18n="p_cta_buy">Choisir ce forfait →</a>
+          </div>
+
+          <div class="price-card featured">
+            <span class="popular-badge" data-i18n="p2_badge">Populaire · -70 % vs US</span>
+            <h3 class="price-name" data-i18n="p2_name">Pro</h3>
+            <p class="price-desc" data-i18n="p2_desc">Tout ResponsiBid (~250–320 $ CAD/m) à 79 $/mois : soumissions illimitées &amp; relances auto.</p>
+            <div class="price-amount"><span class="price-num" data-monthly="79" data-annual="63.20">79</span> $ <span data-i18n="per_month">/ mois</span></div>
+            <div class="price-tax" data-i18n="plus_tax">+ TPS / TVQ</div>
+            <ul class="price-list">
+              <li data-i18n="p2_f1">Soumissions illimitées, photos &amp; CRM</li>
+              <li data-i18n="p2_f2">Séquences de suivis automatisés (courriel + SMS)</li>
+              <li data-i18n="p2_f3">Soumissions PDF RBQ &amp; marque blanche</li>
+              <li data-i18n="p2_f4">Webhooks HMAC &amp; code QR camion</li>
+            </ul>
+            <a href="/checkout?plan=pro" class="btn btn-primary plan-cta-link" data-plan="pro" data-i18n="p_cta_buy">Choisir ce forfait →</a>
+          </div>
+
+          <div class="price-card">
+            <h3 class="price-name" data-i18n="p3_name">Multi-Équipes</h3>
+            <p class="price-desc" data-i18n="p3_desc">Pour franchises, multi-divisions ou agences web gérant plusieurs secteurs du Québec.</p>
+            <div class="price-amount"><span class="price-num" data-monthly="149" data-annual="119.20">149</span> $ <span data-i18n="per_month">/ mois</span></div>
+            <div class="price-tax" data-i18n="plus_tax">+ TPS / TVQ</div>
+            <ul class="price-list">
+              <li data-i18n="p3_f1">Jusqu'à 5 marques / divisions distinctes</li>
+              <li data-i18n="p3_f2">Routage par code postal &amp; zones avancées</li>
+              <li data-i18n="p3_f3">Intégrations SMTP / Resend / Twilio dédiées</li>
+              <li data-i18n="p3_f4">Support prioritaire d'implantation au Québec</li>
+            </ul>
+            <a href="/checkout?plan=multi" class="btn btn-outline plan-cta-link" data-plan="multi" data-i18n="p_cta_buy">Choisir ce forfait →</a>
+          </div>
+        </div>
+
+        <div class="guarantee-strip">
+          <span data-i18n="guarantee_text">🛡️ Garantie satisfait ou remboursé 30 jours · Zéro limite de vues · Code promo -20 % : QUEBEC20</span>
+          <a href="/checkout?plan=pro&promo=QUEBEC20" class="btn btn-primary btn-sm" data-i18n="guarantee_cta">Activer avec -20 % →</a>
+        </div>
+
+        <div class="faq-grid">
+          <details class="faq-item" open>
+            <summary data-i18n="faq1_q">Est-ce compatible avec WordPress, Wix, Shopify et Webflow?</summary>
+            <p data-i18n="faq1_a">Oui. Une seule ligne de code Shadow DOM suffit sans jamais briser votre thème. Testez-le sur /demo-hosts.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq2_q">Pourquoi DevisMTL coûte-t-il moins cher que ResponsiBid ou Jobber?</summary>
+            <p data-i18n="faq2_a">Facturation en CAD sans taux de change USD et architecture légère dédiée aux soumissions, taxes TPS/TVQ et suivis Québec.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq3_q">Respecte-t-il la Loi 96, la Loi 25 et la LCAP (CASL)?</summary>
+            <p data-i18n="faq3_a">Oui : français affiché par défaut avec bascule anglaise, journalisation de consentement, IP anonymisée et désabonnement en 1 clic.</p>
+          </details>
+          <details class="faq-item">
+            <summary data-i18n="faq4_q">Pouvez-vous l'installer à ma place?</summary>
+            <p data-i18n="faq4_a">Oui, ajoutez l'implantation clé en main (+199 $ CAD unique) au Checkout : nous importons vos prix et installons le script en 24 h.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>DevisMTL</strong> — <span data-i18n="footer_tag">Plateforme SaaS de soumissions instantanées pour le Grand Montréal.</span>
+      </div>
+      <div class="footer-links">
+        <a href="/simulator" data-i18n="nav_sim">Simulateur</a>
+        <a href="/checkout?plan=pro" data-i18n="nav_buy">Commander</a>
+        <a href="/promo" data-i18n="nav_promo">Promotion</a>
+        <a href="/admin" data-i18n="nav_admin">Admin</a>
+        <a href="/demo-hosts" data-i18n="cta_lab">Labo de compatibilité</a>
+        <a href="/q/menage-montreal" data-i18n="footer_direct">Exemple page directe</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const I18N = {
+        fr: {
+          nav_demo: "Démo en direct",
+          nav_sim: "Simulateur",
+          nav_promo: "Promotion",
+          nav_buy: "Commander →",
+          nav_compat: "Compatibilité",
+          nav_features: "Avantages",
+          nav_roi: "Calculateur ROI",
+          nav_compare: "Comparatif",
+          nav_pricing: "Tarifs",
+          nav_admin: "Admin",
+          hero_eyebrow: "Conçu pour le Québec • Loi 96 & Loi 25",
+          hero_title: "Soumissions instantanées & suivis automatisés pour entreprises du Grand Montréal",
+          hero_lead: "Transformez chaque visiteur en soumission qualifiée en 45 secondes avec calcul automatique des codes postaux (Montréal, Laval, Rive-Sud, Rive-Nord et partout au Québec), taxes TPS/TVQ et séquences de relance automatisées.",
+          cta_sim: "Ouvrir le Simulateur →",
+          cta_buy: "Acheter ce widget",
+          cta_promo: "Kit Promotion & Pubs",
+          cta_try: "Tester le widget",
+          cta_admin: "Ouvrir l'Admin",
+          cta_lab: "Labo de compatibilité",
+          stat_1: "Installation 1 ligne de code",
+          stat_2: "Calcul TPS/TVQ intégré",
+          stat_3: "Tous les codes postaux du Québec",
+          demo_live_badge: "Démo interactive réelle (widget.js)",
+          ind_cleaning: "Entretien ménager",
+          ind_snow: "Déneigement",
+          ind_moving: "Déménagement",
+          ind_landscaping: "Paysagement",
+          ind_pressure: "Lavage à pression",
+          ind_heat_pump: "Thermopompes",
+          demo_loading: "Chargement du widget de soumission DevisMTL...",
+          compat_kicker: "Compatibilité universelle Shadow DOM",
+          compat_title: "Fonctionne sur n'importe quel site web, sans conflit CSS",
+          compat_desc: "Que votre site roule sur WordPress, Wix, Squarespace ou une app React sur mesure, notre widget isolé par Shadow DOM s'affiche parfaitement dès la première seconde.",
+          lab_title: "Testez l'isolation CSS en conditions réelles",
+          lab_desc: "Visitez notre Labo de compatibilité pour voir le widget DevisMTL tourner sur des pages simulant des thèmes WordPress, Wix, Shopify et Bootstrap agressifs.",
+          lab_btn: "Ouvrir /demo-hosts →",
+          feat_kicker: "Bâti pour les entrepreneurs d'ici",
+          feat_title: "Tout ce qu'il faut pour closer plus de soumissions à Montréal",
+          feat_desc: "Fini les formulaires génériques qui dorment dans une boîte courriel. DevisMTL chiffre, segmente par secteur et relance automatiquement.",
+          f1_title: "Bilinguisme Loi 96 natif",
+          f1_desc: "Français par défaut avec bascule instantanée FR/EN dans le widget, les courriels de suivi et les pages de soumission publiques.",
+          f2_title: "TPS (5 %) & TVQ (9,975 %) exactes",
+          f2_desc: "Ventilation transparente sous-total, TPS, TVQ et fourchette estimée, avec affichage optionnel de vos numéros d'inscription.",
+          f3_title: "Codes postaux Montréal, Laval, Rive-Sud & Québec",
+          f3_desc: "Détection complète des secteurs H (Montréal & Laval), J (Rive-Sud, Rive-Nord, Estrie, Outaouais) et G (Québec, Mauricie, Saguenay, Est) avec frais de déplacement.",
+          f4_title: "Conformité Loi 25 & LCAP (CASL)",
+          f4_desc: "Journalisation horodatée du consentement, version de politique, empreinte IP anonymisée, lien de désabonnement en 1 clic et suppression définitive.",
+          f5_title: "Suivis automatisés multi-étapes",
+          f5_desc: "Relances courriel, SMS ou webhook configurables (ex. +5 min, +24 h, +72 h) avec jetons dynamiques et arrêt automatique si le client réserve.",
+          f6_title: "Lien direct & Code QR camion",
+          f6_desc: "Chaque client reçoit une page dédiée (/q/votre-entreprise) et un code QR vectoriel prêt à imprimer sur vos véhicules, factures et accroche-portes.",
+          roi_kicker: "Calculateur de rentabilité",
+          roi_title: "Combien de contrats manquez-vous chaque mois?",
+          roi_desc: "Les clients du Grand Montréal choisissent le premier entrepreneur qui répond avec un prix clair. Estimez vos revenus récupérés en CAD.",
+          roi_l1: "Demandes perdues ou non répondues / mois",
+          roi_l2: "Valeur moyenne d'un contrat ($ CAD)",
+          roi_l3: "Taux de conversion avec réponse instantanée (%)",
+          roi_annual_label: "Revenus annuels récupérés estimés",
+          roi_monthly_label: "Par mois",
+          roi_mult_label: "Retour sur le forfait Pro (79 $)",
+          roi_cta: "Démarrer avec la démo Admin →",
+          cmp_kicker: "Comparaison avec le marché",
+          cmp_title: "Pourquoi les entrepreneurs du Québec choisissent DevisMTL",
+          cmp_desc: "Les calculateurs américains ignorent la TPS/TVQ, la Loi 96 et les secteurs de Montréal. Les plugins bon marché sont limités à WordPress et sans suivis automatisés.",
+          cmp_col_feat: "Critère / Fonctionnalité",
+          cmp_badge_qc: "Bâti pour le Québec",
+          cmp_r1: "Prix mensuel",
+          cmp_r1_dm: "Facturé en CAD, 70 % moins cher",
+          cmp_r1_rb: "~250–320 $+ CAD/mois",
+          cmp_r1_sc: "Plugin WordPress uniquement",
+          cmp_r1_cc: "Selon volume & options",
+          cmp_r1_el: "Calculateur basique uniquement",
+          cmp_r1_ca: "Calculateur basique uniquement",
+          cmp_r2: "Compatibilité tout site (WordPress, Wix, Shopify, Webflow, HTML) via Shadow DOM",
+          cmp_r2_dm: "Zéro conflit CSS + Iframe & QR",
+          cmp_r2_rb: "Sans isolation Shadow DOM",
+          cmp_r2_sc: "Incompatible Wix / Shopify / Webflow",
+          cmp_r2_cc: "Sans isolation Shadow DOM native",
+          cmp_r2_el: "Embed widget standard",
+          cmp_r2_ca: "Embed widget standard",
+          cmp_r3: "Forfaits Essentiel / Recommandé / Premium (Good/Better/Best)",
+          cmp_yes_native: "✓ Natif",
+          cmp_r3_dm: "3 paliers comparés en 1 clic",
+          cmp_r3_rb: "Cœur du modèle Good/Better/Best",
+          cmp_no_manual: "✕ Manuel",
+          cmp_r3_sc: "Liste de prix simple",
+          cmp_partial_diy: "~ Bricolage formules",
+          cmp_r3_cc: "À bâtir manuellement",
+          cmp_no: "✕ Non",
+          cmp_r4: "Téléversement photos chantier",
+          cmp_yes_included: "✓ Inclus",
+          cmp_r4_dm: "Aperçu CRM + lien sécurisé",
+          cmp_partial_tier: "~ Selon forfait",
+          cmp_partial_paid: "~ Add-on / Pro",
+          cmp_r5: "Soumission PDF officielle + Licence RBQ",
+          cmp_r5_dm: "PDF imprimable + badge RBQ & assuré",
+          cmp_partial_pdf: "~ Proposition US",
+          cmp_r5_rb: "Sans champ RBQ natif",
+          cmp_partial_pdf_gen: "~ PDF générique",
+          cmp_r5_sc: "Sans structure RBQ/TPS/TVQ",
+          cmp_partial_pdf_paid: "~ PDF (forfait sup.)",
+          cmp_r6: "TPS (5 %) + TVQ (9,975 %) automatiques",
+          cmp_r6_dm: "Ventilation exacte + numéros TPS/TVQ",
+          cmp_no_single_tax: "✕ Taxe simple US",
+          cmp_partial_manual: "~ Taux unique manuel",
+          cmp_partial_formula: "~ Formule manuelle",
+          cmp_r7: "Codes postaux Québec complet (G, H, J)",
+          cmp_r7_dm: "Montréal, Laval, Rive-Sud, Rive-Nord & Régions",
+          cmp_partial_zip: "~ ZIP US / manuel",
+          cmp_r8: "Bilinguisme natif Loi 96 (FR/EN) & Conformité Loi 25 / LCAP (CASL)",
+          cmp_yes_100: "✓ 100 % Conforme",
+          cmp_r8_dm: "Audit IP/horodatage + opt-out 1 clic",
+          cmp_no_en: "✕ Anglais / US",
+          cmp_partial_tr: "~ Traduction manuelle",
+          cmp_r8_sc: "Sans journal Loi 25",
+          cmp_partial_dup: "~ Dupliquer formulaires",
+          cmp_no_basic: "✕ Non / Manuel",
+          cmp_r9: "Séquences de suivis automatisés (Email / SMS / Webhook)",
+          cmp_r9_dm: "Multi-étapes + arrêt si réservé",
+          cmp_r9_rb: "Email / SMS intégrés",
+          cmp_no_email_only: "✕ Courriel unique",
+          cmp_partial_zap: "~ Via Zapier externe",
+          cmp_footnote: "Tarifs concurrents observés publiquement en USD au moment de la rédaction; peuvent varier selon les forfaits et taux de change.",
+          cmp_cta: "Voir nos forfaits en CAD →",
+          price_kicker: "Tarification transparente en CAD",
+          price_title: "Un seul contrat signé paie votre année complète",
+          price_desc: "Sans contrat à long terme. Mise en route en quelques minutes avec nos modèles préconfigurés pour le Québec.",
+          p1_name: "Essentiel",
+          p1_desc: "Moins cher que ConvertCalculator & Jobber — idéal pour travailleur autonome au Québec.",
+          p1_f1: "1 widget de soumission bilingue FR/EN",
+          p1_f2: "Calcul TPS/TVQ & tous codes postaux QC",
+          p1_f3: "Jusqu'à 100 soumissions / mois",
+          p1_f4: "Export CSV & conformité Loi 25",
+          p2_badge: "Populaire · -70 % vs US",
+          p2_name: "Pro",
+          p2_desc: "Tout ResponsiBid (~250–320 $ CAD/m) à 79 $/mois : soumissions illimitées & relances auto.",
+          p2_f1: "Soumissions illimitées, photos & CRM",
+          p2_f2: "Séquences de suivis automatisés (courriel + SMS)",
+          p2_f3: "Soumissions PDF RBQ & marque blanche",
+          p2_f4: "Webhooks HMAC & code QR camion",
+          p3_name: "Multi-Équipes",
+          p3_desc: "Pour franchises, multi-divisions ou agences web gérant plusieurs secteurs du Québec.",
+          p3_f1: "Jusqu'à 5 marques / divisions distinctes",
+          p3_f2: "Routage par code postal & zones avancées",
+          p3_f3: "Intégrations SMTP / Resend / Twilio dédiées",
+          p3_f4: "Support prioritaire d'implantation au Québec",
+          bill_monthly: "Mensuel",
+          bill_annual: "Annuel (-20 %)",
+          guarantee_text: "🛡️ Garantie satisfait ou remboursé 30 jours · Zéro limite de vues · Code promo -20 % : QUEBEC20",
+          guarantee_cta: "Activer avec -20 % →",
+          faq1_q: "Est-ce compatible avec WordPress, Wix, Shopify et Webflow?",
+          faq1_a: "Oui. Une seule ligne de code Shadow DOM suffit sans jamais briser votre thème. Testez-le sur /demo-hosts.",
+          faq2_q: "Pourquoi DevisMTL coûte-t-il moins cher que ResponsiBid ou Jobber?",
+          faq2_a: "Facturation en CAD sans taux de change USD et architecture légère dédiée aux soumissions, taxes TPS/TVQ et suivis Québec.",
+          faq3_q: "Respecte-t-il la Loi 96, la Loi 25 et la LCAP (CASL)?",
+          faq3_a: "Oui : français affiché par défaut avec bascule anglaise, journalisation de consentement, IP anonymisée et désabonnement en 1 clic.",
+          faq4_q: "Pouvez-vous l'installer à ma place?",
+          faq4_a: "Oui, ajoutez l'implantation clé en main (+199 $ CAD unique) au Checkout : nous importons vos prix et installons le script en 24 h.",
+          per_month: "/ mois",
+          plus_tax: "+ TPS / TVQ",
+          p_cta: "Tester dans l'Admin",
+          p_cta_buy: "Choisir ce forfait →",
+          footer_tag: "Plateforme SaaS de soumissions instantanées pour le Grand Montréal.",
+          footer_direct: "Exemple page directe"
+        },
+        en: {
+          nav_demo: "Live Demo",
+          nav_sim: "Simulator",
+          nav_promo: "Promo",
+          nav_buy: "Buy Widget →",
+          nav_compat: "Compatibility",
+          nav_features: "Features",
+          nav_roi: "ROI Calculator",
+          nav_compare: "Compare",
+          nav_pricing: "Pricing",
+          nav_admin: "Admin",
+          hero_eyebrow: "Built for Quebec • Bill 96 & Law 25",
+          hero_title: "Instant Quotes & Automated Follow-Ups for Greater Montreal & Quebec Businesses",
+          hero_lead: "Turn every website visitor into a qualified quote in 45 seconds with automatic Quebec postal code routing (Montreal, Laval, South Shore, North Shore & province-wide), GST/QST taxes, and automated follow-up sequences.",
+          cta_sim: "Open Widget Simulator →",
+          cta_buy: "Buy This Widget",
+          cta_promo: "Promo & Ad Kit",
+          cta_try: "Try the Widget",
+          cta_admin: "Open Admin",
+          cta_lab: "Compatibility Lab",
+          stat_1: "1-line embed install",
+          stat_2: "Built-in GST/QST math",
+          stat_3: "All Quebec postal codes (G, H, J)",
+          demo_live_badge: "Live Interactive Widget (widget.js)",
+          ind_cleaning: "Home Cleaning",
+          ind_snow: "Snow Removal",
+          ind_moving: "Moving",
+          ind_landscaping: "Landscaping",
+          ind_pressure: "Pressure Washing",
+          ind_heat_pump: "Heat Pumps",
+          demo_loading: "Loading live DevisMTL quote widget...",
+          compat_kicker: "Universal Shadow DOM Compatibility",
+          compat_title: "Works on any website builder with zero CSS conflicts",
+          compat_desc: "Whether your site runs on WordPress, Wix, Squarespace, Shopify, or a custom React app, our Shadow DOM isolated widget renders cleanly out of the box.",
+          lab_title: "Verify CSS isolation in real-world host environments",
+          lab_desc: "Visit our Compatibility Lab to see the DevisMTL widget running inside simulated aggressive WordPress, Wix, Shopify, and Bootstrap stylesheets.",
+          lab_btn: "Open /demo-hosts →",
+          feat_kicker: "Engineered for Quebec contractors",
+          feat_title: "Everything you need to close more Montreal jobs",
+          feat_desc: "Stop letting leads sit in a generic contact form inbox. DevisMTL prices the job, tags the borough, and follows up automatically.",
+          f1_title: "Native Bill 96 Bilingualism",
+          f1_desc: "French-first with instant FR/EN switching across the quote widget, follow-up emails, and shareable quote pages.",
+          f2_title: "Accurate GST (5%) & QST (9.975%)",
+          f2_desc: "Transparent breakdown of subtotal, GST, QST, and price range, with optional display of your tax registration numbers.",
+          f3_title: "Montreal, Laval, South Shore & All Quebec Codes",
+          f3_desc: "Smart detection across all G, H, and J Quebec postal codes (Montreal Island, Laval, South Shore, North Shore, Quebec City, Estrie, Outaouais) with custom travel fees.",
+          f4_title: "Law 25 & CASL Compliance",
+          f4_desc: "Timestamped consent audit trail, policy version tracking, hashed IP records, 1-click unsubscribe links, and permanent deletion.",
+          f5_title: "Multi-Step Automated Follow-Ups",
+          f5_desc: "Configurable email, SMS, or webhook sequences (+5 min, +24 h, +72 h) with merge tags that stop automatically when booked.",
+          f6_title: "Direct Link & Truck QR Code",
+          f6_desc: "Every business gets a standalone quote page (/q/your-company) and crisp vector QR code ready for trucks, invoices, and door hangers.",
+          roi_kicker: "ROI Calculator",
+          roi_title: "How much revenue are you losing to slow replies?",
+          roi_desc: "Greater Montreal homeowners hire the first contractor who gives a clear price. Estimate your monthly and annual recovered CAD revenue.",
+          roi_l1: "Missed or slow-replied leads / month",
+          roi_l2: "Average job value ($ CAD)",
+          roi_l3: "Close rate with instant quoting (%)",
+          roi_annual_label: "Estimated Annual Revenue Recovered",
+          roi_monthly_label: "Per month",
+          roi_mult_label: "Return on Pro Plan ($79/mo)",
+          roi_cta: "Launch Demo Admin Dashboard →",
+          cmp_kicker: "Marketplace Comparison",
+          cmp_title: "Why Quebec contractors choose DevisMTL",
+          cmp_desc: "US quoting tools ignore GST/QST, Bill 96, and Montreal postal zones. Budget plugins are locked to WordPress and lack automated follow-up sequences.",
+          cmp_col_feat: "Feature / Criterion",
+          cmp_badge_qc: "Built for Quebec",
+          cmp_r1: "Monthly price",
+          cmp_r1_dm: "Billed in CAD, ~70% cheaper",
+          cmp_r1_rb: "~$250–$320+ CAD/mo equiv.",
+          cmp_r1_sc: "WordPress plugin only",
+          cmp_r1_cc: "Scales by usage & tier",
+          cmp_r1_el: "Basic calculator only",
+          cmp_r1_ca: "Basic calculator only",
+          cmp_r2: "Works on any site (WordPress, Wix, Shopify, Webflow, HTML) via Shadow DOM",
+          cmp_r2_dm: "Zero CSS conflicts + Iframe & QR",
+          cmp_r2_rb: "No Shadow DOM isolation",
+          cmp_r2_sc: "Not for Wix / Shopify / Webflow",
+          cmp_r2_cc: "No native Shadow DOM isolation",
+          cmp_r2_el: "Standard widget embed",
+          cmp_r2_ca: "Standard widget embed",
+          cmp_r3: "Essential / Recommended / Premium tiers (Good/Better/Best)",
+          cmp_yes_native: "✓ Native",
+          cmp_r3_dm: "3 tiers compared side-by-side",
+          cmp_r3_rb: "Core Good/Better/Best engine",
+          cmp_no_manual: "✕ Manual",
+          cmp_r3_sc: "Flat itemized list",
+          cmp_partial_diy: "~ DIY formulas",
+          cmp_r3_cc: "Must be custom-built",
+          cmp_no: "✕ No",
+          cmp_r4: "Job photo uploads",
+          cmp_yes_included: "✓ Included",
+          cmp_r4_dm: "CRM thumbnails + secure link",
+          cmp_partial_tier: "~ Plan-dependent",
+          cmp_partial_paid: "~ Add-on / Pro",
+          cmp_r5: "Official Printable PDF Quote + RBQ License",
+          cmp_r5_dm: "Printable PDF + RBQ & Insured badge",
+          cmp_partial_pdf: "~ US proposal",
+          cmp_r5_rb: "No native RBQ license field",
+          cmp_partial_pdf_gen: "~ Generic PDF",
+          cmp_r5_sc: "No RBQ / GST / QST layout",
+          cmp_partial_pdf_paid: "~ PDF on higher tier",
+          cmp_r6: "Automatic GST (5%) + QST (9.975%)",
+          cmp_r6_dm: "Exact split + tax registration IDs",
+          cmp_no_single_tax: "✕ Single US tax",
+          cmp_partial_manual: "~ Manual single rate",
+          cmp_partial_formula: "~ Manual formula",
+          cmp_r7: "All Quebec postal codes (G, H, J)",
+          cmp_r7_dm: "Montreal, Laval, South Shore, North Shore & Regions",
+          cmp_partial_zip: "~ US ZIP / manual",
+          cmp_r8: "Native Bill 96 Bilingualism (FR/EN) & Law 25 / CASL Compliance",
+          cmp_yes_100: "✓ 100% Compliant",
+          cmp_r8_dm: "IP/timestamp audit + 1-click opt-out",
+          cmp_no_en: "✕ English / US",
+          cmp_partial_tr: "~ Manual translation",
+          cmp_r8_sc: "No Law 25 consent log",
+          cmp_partial_dup: "~ Duplicate forms",
+          cmp_no_basic: "✕ No / Manual",
+          cmp_r9: "Automated follow-up sequences (Email / SMS / Webhook)",
+          cmp_r9_dm: "Multi-step + auto-stop on booking",
+          cmp_r9_rb: "Built-in Email / SMS",
+          cmp_no_email_only: "✕ Single email",
+          cmp_partial_zap: "~ External Zapier",
+          cmp_footnote: "Competitor prices reflect publicly listed USD rates at time of writing and may vary by plan or exchange rate.",
+          cmp_cta: "View CAD Plans →",
+          price_kicker: "Transparent CAD Pricing",
+          price_title: "One booked job pays for the entire year",
+          price_desc: "No long-term lock-in. Go live in minutes using prebuilt Quebec industry templates.",
+          p1_name: "Essential",
+          p1_desc: "Cheaper than ConvertCalculator & Jobber — ideal for solo Quebec operators.",
+          p1_f1: "1 bilingual FR/EN quote widget",
+          p1_f2: "GST/QST math & all Quebec postal codes",
+          p1_f3: "Up to 100 quotes / month",
+          p1_f4: "CSV export & Law 25 consent log",
+          p2_badge: "Popular · 70% less vs US",
+          p2_name: "Pro",
+          p2_desc: "Everything in ResponsiBid (~$250–$320 CAD/mo) at $79/mo: unlimited quotes & auto follow-ups.",
+          p2_f1: "Unlimited quotes, job photos & CRM",
+          p2_f2: "Automated follow-up sequences (Email + SMS)",
+          p2_f3: "RBQ PDF quotes & white-label",
+          p2_f4: "HMAC webhooks & printable truck QR",
+          p3_name: "Multi-Crew",
+          p3_desc: "For franchises, multi-division crews, or agencies serving multiple Quebec regions.",
+          p3_f1: "Up to 5 distinct brands / divisions",
+          p3_f2: "Postal code routing & advanced zones",
+          p3_f3: "Dedicated SMTP / Resend / Twilio settings",
+          p3_f4: "Priority Quebec onboarding support",
+          bill_monthly: "Monthly",
+          bill_annual: "Annual (-20%)",
+          guarantee_text: "🛡️ 30-day money-back guarantee · Zero view limits · 20% launch promo: QUEBEC20",
+          guarantee_cta: "Activate with 20% off →",
+          faq1_q: "Does it work on WordPress, Wix, Shopify, and Webflow?",
+          faq1_a: "Yes. One Shadow DOM script line installs cleanly without breaking your site CSS. Test it at /demo-hosts.",
+          faq2_q: "Why is DevisMTL cheaper than ResponsiBid or Jobber?",
+          faq2_a: "Billed in CAD with no FX markup and a focused stack engineered specifically for instant quoting, GST/QST, and follow-ups.",
+          faq3_q: "Is it compliant with Bill 96, Law 25, and CASL?",
+          faq3_a: "Yes: French-first default with instant EN switch, consent timestamping, hashed IPs, and 1-click unsubscribe.",
+          faq4_q: "Can you set it up for me?",
+          faq4_a: "Yes, add Turnkey Setup (+$199 CAD one-time) at checkout: we import your pricing and install it within 24 hours.",
+          per_month: "/ month",
+          plus_tax: "+ GST / QST",
+          p_cta: "Try in Admin",
+          p_cta_buy: "Get Started →",
+          footer_tag: "Instant quoting & automated follow-up SaaS for Greater Montreal.",
+          footer_direct: "Direct quote sample"
+        }
+      };
+
+      let currentLang = "fr";
+      let currentTenant = "menage-montreal";
+
+      function formatCAD(val) {
+        const num = Math.round(val);
+        if (currentLang === "fr") {
+          return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " $ CAD";
+        }
+        return "$" + num.toLocaleString("en-CA") + " CAD";
+      }
+
+      function updateROI() {
+        const leads = Number(document.getElementById("roi-leads").value);
+        const value = Number(document.getElementById("roi-value").value);
+        const rate = Number(document.getElementById("roi-rate").value);
+
+        document.getElementById("roi-leads-val").textContent = String(leads);
+        document.getElementById("roi-value-val").textContent =
+          currentLang === "fr" ? value + " $" : "$" + value;
+        document.getElementById("roi-rate-val").textContent =
+          currentLang === "fr" ? rate + " %" : rate + "%";
+
+        const monthly = leads * value * (rate / 100);
+        const annual = monthly * 12;
+        const mult = monthly / 79;
+
+        document.getElementById("roi-monthly").textContent = formatCAD(monthly);
+        document.getElementById("roi-annual").textContent = formatCAD(annual);
+        document.getElementById("roi-mult").textContent =
+          (currentLang === "fr" ? mult.toFixed(1).replace(".", ",") : mult.toFixed(1)) + "×";
+      }
+
+      function mountDemoWidget() {
+        const target = document.getElementById("landing-widget-mount");
+        const pill = document.getElementById("demo-tenant-pill");
+        if (pill) pill.textContent = currentTenant;
+        if (!target) return;
+
+        if (window.DevisMTL && typeof window.DevisMTL.mount === "function") {
+          target.innerHTML = "";
+          try {
+            window.DevisMTL.mount(target, {
+              tenant: currentTenant,
+              mode: "inline",
+              lang: currentLang
+            });
+          } catch (err) {
+            target.innerHTML = '<div class="demo-loading">' + (err && err.message ? err.message : "Widget error") + "</div>";
+          }
+        } else {
+          window.setTimeout(mountDemoWidget, 80);
+        }
+      }
+
+      function applyLang(lang) {
+        currentLang = lang === "en" ? "en" : "fr";
+        document.documentElement.lang = currentLang;
+
+        document.querySelectorAll("[data-lang-btn]").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-lang-btn") === currentLang);
+        });
+
+        const dict = I18N[currentLang];
+        document.querySelectorAll("[data-i18n]").forEach(function (el) {
+          const key = el.getAttribute("data-i18n");
+          if (dict[key] !== undefined) {
+            el.textContent = dict[key];
+          }
+        });
+
+        updateROI();
+        if (typeof updatePricingCards === "function") updatePricingCards();
+
+        if (window.DevisMTL && typeof window.DevisMTL.setLang === "function") {
+          try {
+            window.DevisMTL.setLang(currentLang);
+          } catch (e) {
+            mountDemoWidget();
+          }
+        } else {
+          mountDemoWidget();
+        }
+      }
+
+      document.querySelectorAll("[data-lang-btn]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          applyLang(btn.getAttribute("data-lang-btn"));
+        });
+      });
+
+      let billingMode = "monthly";
+      function updatePricingCards() {
+        document.querySelectorAll("[data-billing-btn]").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-billing-btn") === billingMode);
+        });
+        document.querySelectorAll(".price-num").forEach(function (el) {
+          const val = billingMode === "annual" ? el.getAttribute("data-annual") : el.getAttribute("data-monthly");
+          el.textContent = currentLang === "fr" ? val.replace(".", ",") : val;
+        });
+        document.querySelectorAll(".plan-cta-link").forEach(function (a) {
+          const p = a.getAttribute("data-plan");
+          a.href = "/checkout?plan=" + encodeURIComponent(p) + (billingMode === "annual" ? "&cycle=annual" : "");
+        });
+      }
+
+      document.querySelectorAll("[data-billing-btn]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          billingMode = btn.getAttribute("data-billing-btn") === "annual" ? "annual" : "monthly";
+          updatePricingCards();
+        });
+      });
+
+      document.querySelectorAll("#industry-tabs .industry-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll("#industry-tabs .industry-tab").forEach(function (t) {
+            t.classList.remove("active");
+          });
+          tab.classList.add("active");
+          currentTenant = tab.getAttribute("data-tenant");
+          mountDemoWidget();
+        });
+      });
+
+      ["roi-leads", "roi-value", "roi-rate"].forEach(function (id) {
+        const input = document.getElementById(id);
+        if (input) input.addEventListener("input", updateROI);
+      });
+
+      document.addEventListener("DOMContentLoaded", function () {
+        updateROI();
+        if (typeof updatePricingCards === "function") updatePricingCards();
+        mountDemoWidget();
+      });
+    })();
+  </script>
+</body>
+</html>

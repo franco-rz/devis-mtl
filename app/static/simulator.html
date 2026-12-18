@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevisMTL — Simulateur interactif du widget (Montréal, Laval, Rive-Sud &amp; Québec)</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --ink-soft: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-hover: #0d9488;
+      --primary-soft: #f0fdfa;
+      --dark: #0b1120;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #0f172a;
+      color: #f8fafc;
+      border-bottom: 1px solid #1e293b;
+      padding: 10px 20px;
+    }
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0f766e, #14b8a6);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 0.85rem;
+    }
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .nav-link {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      border: 1px solid transparent;
+    }
+    .nav-link:hover { background: #1e293b; color: #fff; }
+    .nav-link.active { background: #1e293b; border-color: #334155; color: #5eead4; }
+    .nav-cta {
+      background: #0f766e;
+      color: #fff;
+      border: 1px solid #14b8a6;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .nav-cta:hover { background: #0d9488; }
+    .lang-pill {
+      display: inline-flex;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 2px;
+    }
+    .lang-pill button {
+      border: 0;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .lang-pill button.active { background: #14b8a6; color: #0f172a; }
+
+    /* Workspace Layout */
+    .studio-grid {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 370px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.08);
+    }
+    .panel + .panel { margin-top: 14px; }
+    .panel-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field { margin-bottom: 11px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+    .input, .select {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      background: #fff;
+      color: var(--ink);
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .seg-group {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 4px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+    }
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn.active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px #cbd5e1;
+      cursor: pointer;
+    }
+    .swatch.active { box-shadow: 0 0 0 2px #0f172a; transform: scale(1.08); }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    /* Postal Quick Tester */
+    .postal-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .p-chip {
+      border: 1px solid #cbd5e1;
+      background: var(--surface-alt);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .p-chip:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+    .postal-result-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      font-size: 0.82rem;
+    }
+    .postal-result-box.is-ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .postal-result-box.is-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .postal-result-box.is-bad { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+    /* Browser Simulation Stage */
+    .stage-toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stage-frame-wrap {
+      display: flex;
+      justify-content: center;
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 16px;
+      min-height: 620px;
+      overflow-x: auto;
+    }
+    .device-shell {
+      width: 100%;
+      background: #fff;
+      border-radius: 14px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 20px 44px -16px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.2s ease;
+    }
+    .device-shell.vp-tablet { width: 768px; max-width: 100%; }
+    .device-shell.vp-mobile { width: 390px; max-width: 100%; border-width: 8px; border-color: #1e293b; border-radius: 28px; }
+
+    .browser-bar {
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--ink-soft);
+    }
+    .dots { display: inline-flex; gap: 5px; }
+    .dots span { width: 9px; height: 9px; border-radius: 999px; background: #cbd5e1; }
+    .url-bar {
+      flex: 1;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Simulated Host Themes */
+    .sim-site {
+      padding: 24px;
+      min-height: 540px;
+      flex: 1;
+    }
+    .sim-site.host-dark {
+      background: #0b1120;
+      color: #f8fafc;
+    }
+    .sim-site.host-wp {
+      background: #fffdf7;
+      font-family: Georgia, serif;
+    }
+    .sim-site.host-mobile-direct {
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+    }
+    .sim-host-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .sim-host-nav { display: flex; gap: 12px; font-size: 0.78rem; opacity: 0.75; }
+    .sim-host-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    .sim-host-grid.single-col { grid-template-columns: 1fr; }
+    .device-shell.vp-mobile .sim-host-grid { grid-template-columns: 1fr; }
+    .sim-host-copy h2 { margin: 0 0 8px; font-size: 1.35rem; line-height: 1.2; }
+    .sim-host-copy p { margin: 0 0 12px; font-size: 0.88rem; opacity: 0.82; }
+    .sim-trust-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 6px;
+      font-size: 0.82rem;
+    }
+
+    /* Bottom Inspector */
+    .inspector {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .insp-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 6px 12px;
+      gap: 6px;
+    }
+    .insp-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .insp-tab.active {
+      background: #fff;
+      border-color: var(--border);
+      color: var(--ink);
+    }
+    .insp-body { padding: 16px; }
+    .hidden { display: none !important; }
+    .code-pre {
+      margin: 8px 0 0;
+      padding: 12px 14px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .telemetry-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: grid;
+      gap: 8px;
+    }
+    .tel-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .dir-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .dir-table th, .dir-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .dir-table th { font-size: 0.75rem; text-transform: uppercase; color: var(--ink-soft); }
+
+    .cta-strip {
+      margin-top: 16px;
+      background: linear-gradient(135deg, #0f172a, #134e4a);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 9px;
+      padding: 9px 15px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn-primary { background: #14b8a6; color: #0f172a; }
+    .btn-primary:hover { background: #2dd4bf; }
+    .btn-outline { background: #fff; color: var(--ink); border-color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-mark">DM</span>
+        <span>DevisMTL · <span data-i18n="nav_sim_title">Simulateur</span></span>
+      </a>
+      <nav class="nav-pills">
+        <a href="/" class="nav-link" data-i18n="nav_home">Accueil</a>
+        <a href="/simulator" class="nav-link active" data-i18n="nav_sim">Simulateur</a>
+        <a href="/demo-hosts" class="nav-link" data-i18n="nav_lab">Labo CSS</a>
+        <a href="/promo" class="nav-link" data-i18n="nav_promo">Promotion &amp; Pubs</a>
+        <a href="/admin" class="nav-link" data-i18n="nav_admin">Admin</a>
+        <div class="lang-pill">
+          <button type="button" class="active" data-lang-btn="fr">FR</button>
+          <button type="button" data-lang-btn="en">EN</button>
+        </div>
+        <a id="top-buy-link" href="/checkout" class="nav-cta" data-i18n="nav_buy">Acheter ce widget →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="studio-grid">
+    <!-- LEFT SIDEBAR -->
+    <aside>
+      <div class="panel">
+        <h2 class="panel-title">
+          <span data-i18n="p1_title">1. Entreprise &amp; Industrie</span>
+        </h2>
+        <div class="field">
+          <label for="sim-tenant" data-i18n="lbl_industry">Industrie / Modèle démo</label>
+          <select id="sim-tenant" class="select">
+            <option value="menage-montreal">✨ Entretien ménager (menage-montreal)</option>
+            <option value="deneigement-nord">❄️ Déneigement (deneigement-nord)</option>
+            <option value="demenagement-plateau">📦 Déménagement (demenagement-plateau)</option>
+            <option value="paysagement-rive">🌿 Paysagement (paysagement-rive)</option>
+            <option value="lavage-pro-mtl">💦 Lavage à pression (lavage-pro-mtl)</option>
+            <option value="thermopompe-mtl">🌡️ Thermopompes (thermopompe-mtl)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sim-biz-name" data-i18n="lbl_biz_name">Nom affiché dans le widget</label>
+          <input id="sim-biz-name" type="text" class="input" placeholder="Ex: Solutions Québec Pro">
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="sim-rbq" data-i18n="lbl_rbq">Licence RBQ</label>
+            <input id="sim-rbq" type="text" class="input" value="5814-2209-01">
+          </div>
+          <div class="field">
+            <label for="sim-reveal" data-i18n="lbl_reveal">Affichage du prix</label>
+            <select id="sim-reveal" class="select">
+              <option value="instant">Immédiat</option>
+              <option value="gated">Après coordonnées</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title"><span data-i18n="p2_title">2. Environnement &amp; Style</span></h2>
+        <div class="field">
+          <label data-i18n="lbl_host">Site web simulé</label>
+          <div class="seg-group" id="host-mode-group">
+            <button type="button" class="seg-btn active" data-host="clean">Site Pro</button>
+            <button type="button" class="seg-btn" data-host="wp">WordPress</button>
+            <button type="button" class="seg-btn" data-host="dark">Sombre</button>
+            <button type="button" class="seg-btn" data-host="direct">/q/ Direct</button>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label data-i18n="lbl_embed_mode">Mode widget</label>
+            <select id="sim-embed-mode" class="select">
+              <option value="inline">Intégré (Inline)</option>
+              <option value="floating">Bouton flottant</option>
+              <option value="iframe">Iframe /embed</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sim-theme" data-i18n="lbl_theme">Thème widget</label>
+            <select id="sim-theme" class="select">
+              <option value="light">Clair / Light</option>
+              <option value="dark">Sombre / Dark</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="sim-radius" data-i18n="lbl_radius">Coins</label>
+            <select id="sim-radius" class="select">
+              <option value="rounded">Rounded</option>
+              <option value="sharp">Sharp</option>
+              <option value="soft">Soft</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sim-color" data-i18n="lbl_color">Couleur principale</label>
+            <input id="sim-color" type="color" class="input" value="#0f766e" style="height:36px;padding:3px;">
+          </div>
+        </div>
+        <div class="swatch-row">
+          <button type="button" class="swatch active" data-color="#0f766e" style="background:#0f766e;" aria-label="Teal"></button>
+          <button type="button" class="swatch" data-color="#1d4ed8" style="background:#1d4ed8;" aria-label="Blue"></button>
+          <button type="button" class="swatch" data-color="#b45309" style="background:#b45309;" aria-label="Amber"></button>
+          <button type="button" class="swatch" data-color="#15803d" style="background:#15803d;" aria-label="Green"></button>
+          <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed;" aria-label="Violet"></button>
+          <button type="button" class="swatch" data-color="#dc2626" style="background:#dc2626;" aria-label="Red"></button>
+        </div>
+        <label class="check-row">
+          <input id="sim-hide-branding" type="checkbox">
+          <span data-i18n="lbl_whitelabel">Mode marque blanche (masquer DevisMTL)</span>
+        </label>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">
+          <span data-i18n="p3_title">3. Testeur Codes Postaux Québec</span>
+          <span id="fsa-count-badge" style="font-size:0.72rem;color:#0f766e;">300+ FSA</span>
+        </h2>
+        <div class="field">
+          <label for="sim-scope" data-i18n="lbl_scope">Portée géographique simulée</label>
+          <select id="sim-scope" class="select">
+            <option value="all_quebec">Partout au Québec (G, H, J)</option>
+            <option value="greater_montreal">Grand Montréal (MTL + Laval + Rive-Sud/Nord)</option>
+            <option value="montreal_only">Île de Montréal seulement</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sim-postal-input" data-i18n="lbl_test_postal">Tester un code postal canadien</label>
+          <div style="display:flex;gap:6px;">
+            <input id="sim-postal-input" type="text" class="input" maxlength="7" value="H7V 2B4" placeholder="H2Y 1C6">
+            <button type="button" id="sim-postal-btn" class="btn btn-outline" style="padding:7px 12px;" data-i18n="btn_check">Vérifier</button>
+          </div>
+        </div>
+        <div class="postal-chips">
+          <button type="button" class="p-chip" data-postal="H2J 1K3">Montréal (H2J)</button>
+          <button type="button" class="p-chip" data-postal="H7V 2B4">Laval (H7V)</button>
+          <button type="button" class="p-chip" data-postal="J4W 1A1">Brossard / Rive-Sud (J4W)</button>
+          <button type="button" class="p-chip" data-postal="J4K 1T2">Longueuil (J4K)</button>
+          <button type="button" class="p-chip" data-postal="J6W 3P1">Terrebonne / Rive-Nord (J6W)</button>
+          <button type="button" class="p-chip" data-postal="J7V 1A1">Vaudreuil (J7V)</button>
+          <button type="button" class="p-chip" data-postal="G1R 4P5">Québec (G1R)</button>
+          <button type="button" class="p-chip" data-postal="J1H 1A1">Sherbrooke (J1H)</button>
+          <button type="button" class="p-chip" data-postal="J8X 1A1">Gatineau (J8X)</button>
+          <button type="button" class="p-chip" data-postal="G8Z 1A1">Trois-Rivières (G8Z)</button>
+          <button type="button" class="p-chip" data-postal="G7H 1A1">Saguenay (G7H)</button>
+        </div>
+        <div id="sim-postal-result" class="postal-result-box"></div>
+      </div>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <div>
+      <div class="stage-toolbar">
+        <div>
+          <strong style="font-size:0.95rem;" data-i18n="stage_title">Aperçu en conditions réelles</strong>
+          <span id="stage-meta" style="display:block;font-size:0.78rem;color:var(--ink-soft);">Shadow DOM · TPS/TVQ · Loi 96 &amp; Loi 25</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="seg-group" id="vp-group">
+            <button type="button" class="seg-btn active" data-vp="desktop">Desktop</button>
+            <button type="button" class="seg-btn" data-vp="tablet">Tablet</button>
+            <button type="button" class="seg-btn" data-vp="mobile">Mobile</button>
+          </div>
+          <button type="button" id="sim-open-floating-btn" class="btn btn-outline hidden" style="padding:6px 12px;" data-i18n="btn_open_float">Ouvrir le bouton flottant</button>
+        </div>
+      </div>
+
+      <div class="stage-frame-wrap">
+        <div id="device-shell" class="device-shell">
+          <div class="browser-bar">
+            <span class="dots"><span></span><span></span><span></span></span>
+            <span id="sim-browser-url" class="url-bar">https://entreprise-quebec.ca/soumission</span>
+          </div>
+          <div id="sim-site-canvas" class="sim-site">
+            <div class="sim-host-header">
+              <strong id="sim-host-brand">Ménage Éclat Montréal</strong>
+              <div class="sim-host-nav">
+                <span data-i18n="host_nav1">Services</span>
+                <span data-i18n="host_nav2">Secteurs Québec</span>
+                <span data-i18n="host_nav3">Soumission</span>
+              </div>
+            </div>
+            <div id="sim-host-grid" class="sim-host-grid">
+              <div id="sim-host-copy" class="sim-host-copy">
+                <h2 id="sim-host-headline" data-i18n="host_h2">Obtenez votre prix exact en 45 secondes</h2>
+                <p data-i18n="host_p">Calcul instantané selon votre code postal (Montréal, Laval, Rive-Sud, Rive-Nord et partout au Québec) avec TPS/TVQ incluses.</p>
+                <ul class="sim-trust-list">
+                  <li>✓ <span data-i18n="host_b1">Licence RBQ &amp; assurance responsabilité</span></li>
+                  <li>✓ <span data-i18n="host_b2">Tarif transparent sans appel forcé</span></li>
+                  <li>✓ <span data-i18n="host_b3">Confirmation PDF immédiate par courriel</span></li>
+                </ul>
+              </div>
+              <div id="sim-widget-mount"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INSPECTOR -->
+      <div class="inspector">
+        <div class="insp-tabs">
+          <button type="button" class="insp-tab active" data-insp="code" data-i18n="insp_code">Code d'intégration</button>
+          <button type="button" class="insp-tab" data-insp="telemetry" data-i18n="insp_tel">Journal API en direct (<span id="tel-count">0</span>)</button>
+          <button type="button" class="insp-tab" data-insp="directory" data-i18n="insp_dir">Répertoire codes postaux Québec</button>
+        </div>
+
+        <div id="insp-code" class="insp-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="font-size:0.86rem;" data-i18n="copy_hint">Copiez ce code sur WordPress, Wix, Shopify, Webflow ou React :</strong>
+            <button type="button" id="copy-sim-code-btn" class="btn btn-outline" style="padding:6px 12px;" data-i18n="btn_copy">Copier</button>
+          </div>
+          <pre id="sim-code-output" class="code-pre"></pre>
+        </div>
+
+        <div id="insp-telemetry" class="insp-body hidden">
+          <div id="telemetry-list" class="telemetry-list">
+            <div class="tel-item" style="color:var(--ink-soft);" data-i18n="tel_empty">Interagissez avec le widget ci-dessus pour voir les appels API /postal-check, /calculate et /events en direct.</div>
+          </div>
+        </div>
+
+        <div id="insp-directory" class="insp-body hidden">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <input id="dir-search" type="search" class="input" style="max-width:280px;" placeholder="Rechercher ville, arrondissement ou FSA (ex. Laval, G1R, Brossard)...">
+            <select id="dir-zone" class="select" style="max-width:240px;">
+              <option value="">Toutes les régions du Québec</option>
+              <option value="montreal_island">Île de Montréal</option>
+              <option value="laval">Laval</option>
+              <option value="south_shore">Rive-Sud &amp; Montérégie</option>
+              <option value="north_shore">Rive-Nord &amp; Couronne</option>
+              <option value="quebec_regions">Partout au Québec</option>
+            </select>
+          </div>
+          <div style="max-height:260px;overflow:auto;">
+            <table class="dir-table">
+              <thead>
+                <tr>
+                  <th>FSA</th>
+                  <th data-i18n="dir_col_city">Ville / Secteur</th>
+                  <th data-i18n="dir_col_region">Région</th>
+                  <th data-i18n="dir_col_zone">Zone</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="dir-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="cta-strip">
+        <div>
+          <strong style="font-size:1.05rem;display:block;" data-i18n="cta_title">Vous aimez cette simulation? Déployez-la sur votre site en 2 minutes.</strong>
+          <span style="font-size:0.85rem;color:#cbd5e1;" data-i18n="cta_sub">Activez votre propre widget avec votre nom d'entreprise, vos couleurs et la couverture Québec complète.</span>
+        </div>
+        <a id="bottom-buy-link" href="/checkout" class="btn btn-primary" data-i18n="cta_btn">Commander ce widget →</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="/widget.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      const I18N = {
+        fr: {
+          nav_sim_title: 'Simulateur',
+          nav_home: 'Accueil',
+          nav_sim: 'Simulateur',
+          nav_lab: 'Labo CSS',
+          nav_promo: 'Promotion & Pubs',
+          nav_admin: 'Admin',
+          nav_buy: 'Acheter ce widget →',
+          p1_title: '1. Entreprise & Industrie',
+          lbl_industry: 'Industrie / Modèle démo',
+          lbl_biz_name: 'Nom affiché dans le widget',
+          lbl_rbq: 'Licence RBQ',
+          lbl_reveal: 'Affichage du prix',
+          p2_title: '2. Environnement & Style',
+          lbl_host: 'Site web simulé',
+          lbl_embed_mode: 'Mode widget',
+          lbl_theme: 'Thème widget',
+          lbl_radius: 'Coins',
+          lbl_color: 'Couleur principale',
+          lbl_whitelabel: 'Mode marque blanche (masquer DevisMTL)',
+          p3_title: '3. Testeur Codes Postaux Québec',
+          lbl_scope: 'Portée géographique simulée',
+          lbl_test_postal: 'Tester un code postal canadien',
+          btn_check: 'Vérifier',
+          stage_title: 'Aperçu en conditions réelles',
+          btn_open_float: 'Ouvrir le bouton flottant',
+          host_nav1: 'Services',
+          host_nav2: 'Secteurs Québec',
+          host_nav3: 'Soumission',
+          host_h2: 'Obtenez votre prix exact en 45 secondes',
+          host_p: 'Calcul instantané selon votre code postal (Montréal, Laval, Rive-Sud, Rive-Nord et partout au Québec) avec TPS/TVQ incluses.',
+          host_b1: 'Licence RBQ & assurance responsabilité',
+          host_b2: 'Tarif transparent sans appel forcé',
+          host_b3: 'Confirmation PDF immédiate par courriel',
+          insp_code: "Code d'intégration",
+          insp_dir: 'Répertoire codes postaux Québec',
+          copy_hint: 'Copiez ce code sur WordPress, Wix, Shopify, Webflow ou React :',
+          btn_copy: 'Copier',
+          btn_copied: 'Copié !',
+          tel_empty: 'Interagissez avec le widget ci-dessus pour voir les appels API /postal-check, /calculate et /events en direct.',
+          dir_col_city: 'Ville / Secteur',
+          dir_col_region: 'Région',
+          dir_col_zone: 'Zone',
+          cta_title: 'Vous aimez cette simulation? Déployez-la sur votre site en 2 minutes.',
+          cta_sub: "Activez votre propre widget avec votre nom d'entreprise, vos couleurs et la couverture Québec complète.",
+          cta_btn: 'Commander ce widget →'
+        },
+        en: {
+          nav_sim_title: 'Simulator',
+          nav_home: 'Home',
+          nav_sim: 'Simulator',
+          nav_lab: 'CSS Lab',
+          nav_promo: 'Promo & Ads',
+          nav_admin: 'Admin',
+          nav_buy: 'Buy this widget →',
+          p1_title: '1. Business & Industry',
+          lbl_industry: 'Industry / Demo Preset',
+          lbl_biz_name: 'Display Business Name',
+          lbl_rbq: 'RBQ License',
+          lbl_reveal: 'Price Reveal',
+          p2_title: '2. Environment & Styling',
+          lbl_host: 'Simulated Host Website',
+          lbl_embed_mode: 'Widget Mode',
+          lbl_theme: 'Widget Theme',
+          lbl_radius: 'Corners',
+          lbl_color: 'Primary Color',
+          lbl_whitelabel: 'White-label mode (hide DevisMTL)',
+          p3_title: '3. Quebec Postal Code Tester',
+          lbl_scope: 'Simulated Coverage Scope',
+          lbl_test_postal: 'Test any Canadian postal code',
+          btn_check: 'Check',
+          stage_title: 'Live Real-World Preview',
+          btn_open_float: 'Open floating launcher',
+          host_nav1: 'Services',
+          host_nav2: 'Quebec Coverage',
+          host_nav3: 'Free Quote',
+          host_h2: 'Get your exact price in 45 seconds',
+          host_p: 'Instant calculation based on your postal code across Montreal, Laval, South Shore, North Shore & all of Quebec (GST/QST included).',
+          host_b1: 'RBQ licensed & fully insured',
+          host_b2: 'Transparent upfront pricing',
+          host_b3: 'Instant PDF quote confirmation',
+          insp_code: 'Embed Snippet',
+          insp_dir: 'Quebec Postal Code Directory',
+          copy_hint: 'Paste this snippet into WordPress, Wix, Shopify, Webflow, or React:',
+          btn_copy: 'Copy',
+          btn_copied: 'Copied!',
+          tel_empty: 'Interact with the widget above to inspect live /postal-check, /calculate, and /events payloads.',
+          dir_col_city: 'City / Area',
+          dir_col_region: 'Region',
+          dir_col_zone: 'Zone',
+          cta_title: 'Like this setup? Launch it on your site in 2 minutes.',
+          cta_sub: 'Activate your own branded widget with full Quebec postal coverage and automated follow-ups.',
+          cta_btn: 'Buy & Launch Widget →'
+        }
+      };
+
+      const TENANT_TO_INDUSTRY = {
+        'menage-montreal': 'cleaning',
+        'deneigement-nord': 'snow_removal',
+        'demenagement-plateau': 'moving',
+        'paysagement-rive': 'landscaping',
+        'lavage-pro-mtl': 'pressure_washing',
+        'thermopompe-mtl': 'heat_pump'
+      };
+
+      const params = new URLSearchParams(window.location.search);
+      const state = {
+        lang: params.get('lang') === 'en' ? 'en' : 'fr',
+        tenant: params.get('tenant') || 'menage-montreal',
+        host: 'clean',
+        viewport: 'desktop',
+        embedMode: 'inline',
+        theme: 'light',
+        radius: 'rounded',
+        color: '#0f766e',
+        rbq: '5814-2209-01',
+        reveal: 'instant',
+        hideBranding: false,
+        bizName: '',
+        scope: 'all_quebec',
+        telemetry: []
+      };
+
+      const mountEl = document.getElementById('sim-widget-mount');
+      const canvasEl = document.getElementById('sim-site-canvas');
+      const deviceEl = document.getElementById('device-shell');
+      const hostGrid = document.getElementById('sim-host-grid');
+      const hostCopy = document.getElementById('sim-host-copy');
+
+      function applyTranslations() {
+        const dict = I18N[state.lang];
+        document.documentElement.lang = state.lang;
+        document.querySelectorAll('[data-lang-btn]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-lang-btn') === state.lang);
+        });
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const k = el.getAttribute('data-i18n');
+          if (dict[k]) el.textContent = dict[k];
+        });
+      }
+
+      function updateBuyLinks() {
+        const industry = TENANT_TO_INDUSTRY[state.tenant] || 'cleaning';
+        const q = new URLSearchParams({
+          industry,
+          color: state.color,
+          theme: state.theme,
+          scope: state.scope,
+          lang: state.lang
+        });
+        if (state.bizName.trim()) q.set('business_name', state.bizName.trim());
+        const href = `/checkout?${q.toString()}`;
+        document.getElementById('top-buy-link').href = href;
+        document.getElementById('bottom-buy-link').href = href;
+      }
+
+      function updateCodeOutput() {
+        const origin = window.location.origin;
+        let snippet = '';
+        if (state.embedMode === 'floating') {
+          snippet = `<script src="${origin}/widget.js" data-tenant="${state.tenant}" data-lang="${state.lang}" async><\/script>`;
+        } else if (state.embedMode === 'iframe') {
+          snippet = `<iframe src="${origin}/embed/${state.tenant}?lang=${state.lang}&theme=${state.theme}" style="width:100%;border:0;min-height:620px;" loading="lazy"></iframe>`;
+        } else {
+          snippet = `<div data-devis-mtl-inline data-tenant="${state.tenant}" data-lang="${state.lang}"></div>\n<script src="${origin}/widget.js" async><\/script>`;
+        }
+        document.getElementById('sim-code-output').textContent = snippet;
+      }
+
+      function pushTelemetry(ev) {
+        state.telemetry.unshift(ev);
+        if (state.telemetry.length > 25) state.telemetry.pop();
+        document.getElementById('tel-count').textContent = String(state.telemetry.length);
+        const list = document.getElementById('telemetry-list');
+        list.innerHTML = state.telemetry.map((item) => {
+          return `<div class="tel-item"><strong>[${item.kind}]</strong> ${item.timestamp.slice(11, 19)} — ${JSON.stringify(item.detail).slice(0, 220)}</div>`;
+        }).join('');
+      }
+
+      function mountSimulatedWidget() {
+        const hostName = state.bizName.trim() || document.getElementById('sim-tenant').selectedOptions[0].text.split(' (')[0];
+        document.getElementById('sim-host-brand').textContent = hostName;
+
+        const browserUrl = document.getElementById('sim-browser-url');
+        if (state.host === 'direct') {
+          browserUrl.textContent = `${window.location.origin}/q/${state.tenant}`;
+        } else if (state.host === 'wp') {
+          browserUrl.textContent = `https://${state.tenant}.ca/soumission-gratuite/`;
+        } else {
+          browserUrl.textContent = `https://${state.tenant}.ca`;
+        }
+
+        const override = {
+          default_lang: state.lang,
+          branding: {
+            primary_color: state.color,
+            accent_color: state.color,
+            theme: state.theme,
+            radius: state.radius,
+            rbq_number: state.rbq.trim(),
+            reveal_mode: state.reveal,
+            hide_branding: state.hideBranding
+          }
+        };
+        if (state.bizName.trim()) {
+          override.business_name = state.bizName.trim();
+          override.name_fr = state.bizName.trim();
+          override.name_en = state.bizName.trim();
+        }
+
+        const openFloatBtn = document.getElementById('sim-open-floating-btn');
+        if (state.embedMode === 'iframe') {
+          openFloatBtn.classList.add('hidden');
+          const iframeParams = new URLSearchParams({
+            lang: state.lang,
+            theme: state.theme,
+            color: state.color,
+            radius: state.radius,
+            reveal: state.reveal,
+            hide_branding: state.hideBranding ? '1' : '0'
+          });
+          mountEl.innerHTML = `<iframe src="/embed/${encodeURIComponent(state.tenant)}?${iframeParams.toString()}" style="width:100%;min-height:560px;border:0;border-radius:14px;"></iframe>`;
+        } else if (state.embedMode === 'floating') {
+          openFloatBtn.classList.remove('hidden');
+          mountEl.innerHTML = `<div style="padding:28px;border:2px dashed #cbd5e1;border-radius:14px;text-align:center;color:#64748b;font-size:0.88rem;">${state.lang === 'fr' ? 'Le bouton flottant est actif en bas à droite de la page. Cliquez « Ouvrir le bouton flottant ».' : 'Floating launcher active at bottom-right. Click "Open floating launcher" to test.'}</div>`;
+          if (window.DevisMTL) {
+            window.DevisMTL.mount(null, {
+              tenant: state.tenant,
+              mode: 'floating',
+              lang: state.lang,
+              configOverride: override,
+              onTelemetry: pushTelemetry
+            });
+          }
+        } else {
+          openFloatBtn.classList.add('hidden');
+          if (window.DevisMTL) {
+            window.DevisMTL.mount(mountEl, {
+              tenant: state.tenant,
+              mode: 'inline',
+              lang: state.lang,
+              configOverride: override,
+              onTelemetry: pushTelemetry
+            });
+          }
+        }
+
+        updateCodeOutput();
+        updateBuyLinks();
+      }
+
+      async function checkPostalCode(code) {
+        const box = document.getElementById('sim-postal-result');
+        const clean = (code || '').trim();
+        if (!clean) return;
+        try {
+          const res = await fetch('/api/public/postal-check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ postal_code: clean, coverage_scope: state.scope })
+          });
+          const data = await res.json();
+          if (!data.valid) {
+            box.className = 'postal-result-box is-bad';
+            box.textContent = state.lang === 'fr' ? 'Code postal invalide (ex. H2Y 1C6, H7V 2B4, J4W 1A1, G1R 4P5).' : 'Invalid Canadian postal code.';
+            return;
+          }
+          const city = state.lang === 'fr' ? (data.borough_fr || data.zone_name_fr) : (data.borough_en || data.zone_name_en);
+          const reg = state.lang === 'fr' ? data.region_fr : data.region_en;
+          const fee = state.lang === 'fr' ? data.surcharge_fr : data.surcharge_en;
+          if (data.serviced) {
+            box.className = 'postal-result-box is-ok';
+            box.innerHTML = `<strong>✓ ${data.normalized}</strong> — ${city}${reg && reg !== city ? ' · ' + reg : ''}<br><span>${state.lang === 'fr' ? 'Zone desservie · Frais déplacement :' : 'Serviced · Travel fee:'} <strong>${fee}</strong></span>`;
+          } else {
+            box.className = 'postal-result-box is-warn';
+            box.innerHTML = `<strong>⚠ ${data.normalized}</strong> — ${city || data.zone_name_fr}<br><span>${state.lang === 'fr' ? 'Hors de la portée choisie (' + state.scope + ')' : 'Outside selected scope (' + state.scope + ')'}</span>`;
+          }
+        } catch (_err) {
+          box.className = 'postal-result-box is-bad';
+          box.textContent = 'Erreur réseau';
+        }
+      }
+
+      async function loadDirectory() {
+        const q = document.getElementById('dir-search').value.trim();
+        const zone = document.getElementById('dir-zone').value;
+        const params = new URLSearchParams({ limit: '100' });
+        if (q) params.set('q', q);
+        if (zone) params.set('zone', zone);
+        const res = await fetch(`/api/public/postal-directory?${params.toString()}`);
+        const data = await res.json();
+        document.getElementById('fsa-count-badge').textContent = `${data.total_indexed_fsas} FSA`;
+        const tbody = document.getElementById('dir-tbody');
+        tbody.innerHTML = (data.results || []).map((row) => {
+          const city = state.lang === 'fr' ? row.city_fr : row.city_en;
+          const reg = state.lang === 'fr' ? row.region_fr : row.region_en;
+          const zoneName = state.lang === 'fr' ? row.zone_name_fr : row.zone_name_en;
+          return `
+            <tr>
+              <td><strong>${row.fsa}</strong></td>
+              <td>${city}</td>
+              <td>${reg}</td>
+              <td>${zoneName}</td>
+              <td><button type="button" class="p-chip dir-test-btn" data-postal="${row.sample_postal_code}">${state.lang === 'fr' ? 'Tester' : 'Test'}</button></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('[data-lang-btn]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.lang = btn.getAttribute('data-lang-btn') === 'en' ? 'en' : 'fr';
+            applyTranslations();
+            mountSimulatedWidget();
+            checkPostalCode(document.getElementById('sim-postal-input').value);
+            loadDirectory();
+          });
+        });
+
+        const tenantSel = document.getElementById('sim-tenant');
+        if (Array.from(tenantSel.options).some((o) => o.value === state.tenant)) {
+          tenantSel.value = state.tenant;
+        }
+        tenantSel.addEventListener('change', (e) => {
+          state.tenant = e.target.value;
+          mountSimulatedWidget();
+        });
+
+        document.getElementById('sim-biz-name').addEventListener('input', (e) => {
+          state.bizName = e.target.value;
+          mountSimulatedWidget();
+        });
+        document.getElementById('sim-rbq').addEventListener('input', (e) => {
+          state.rbq = e.target.value;
+          mountSimulatedWidget();
+        });
+        document.getElementById('sim-reveal').addEventListener('change', (e) => {
+          state.reveal = e.target.value;
+          mountSimulatedWidget();
+        });
+        document.getElementById('sim-embed-mode').addEventListener('change', (e) => {
+          state.embedMode = e.target.value;
+          mountSimulatedWidget();
+        });
+        document.getElementById('sim-theme').addEventListener('change', (e) => {
+          state.theme = e.target.value;
+          mountSimulatedWidget();
+        });
+        document.getElementById('sim-radius').addEventListener('change', (e) => {
+          state.radius = e.target.value;
+          mountSimulatedWidget();
+        });
+        document.getElementById('sim-color').addEventListener('input', (e) => {
+          state.color = e.target.value;
+          document.querySelectorAll('.swatch').forEach((s) => s.classList.remove('active'));
+          mountSimulatedWidget();
+        });
+        document.querySelectorAll('.swatch').forEach((sw) => {
+          sw.addEventListener('click', () => {
+            state.color = sw.getAttribute('data-color');
+            document.getElementById('sim-color').value = state.color;
+            document.querySelectorAll('.swatch').forEach((s) => s.classList.toggle('active', s === sw));
+            mountSimulatedWidget();
+          });
+        });
+        document.getElementById('sim-hide-branding').addEventListener('change', (e) => {
+          state.hideBranding = e.target.checked;
+          mountSimulatedWidget();
+        });
+
+        document.querySelectorAll('#host-mode-group .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.host = btn.getAttribute('data-host');
+            document.querySelectorAll('#host-mode-group .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            canvasEl.className = 'sim-site' + (state.host === 'dark' ? ' host-dark' : state.host === 'wp' ? ' host-wp' : state.host === 'direct' ? ' host-mobile-direct' : '');
+            hostCopy.classList.toggle('hidden', state.host === 'direct');
+            hostGrid.classList.toggle('single-col', state.host === 'direct');
+            if (state.host === 'dark') {
+              state.theme = 'dark';
+              document.getElementById('sim-theme').value = 'dark';
+            }
+            mountSimulatedWidget();
+          });
+        });
+
+        document.querySelectorAll('#vp-group .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.viewport = btn.getAttribute('data-vp');
+            document.querySelectorAll('#vp-group .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+            deviceEl.className = 'device-shell' + (state.viewport === 'tablet' ? ' vp-tablet' : state.viewport === 'mobile' ? ' vp-mobile' : '');
+          });
+        });
+
+        document.getElementById('sim-open-floating-btn').addEventListener('click', () => {
+          if (window.DevisMTL) window.DevisMTL.open(state.tenant);
+        });
+
+        document.getElementById('sim-scope').addEventListener('change', (e) => {
+          state.scope = e.target.value;
+          checkPostalCode(document.getElementById('sim-postal-input').value);
+          updateBuyLinks();
+        });
+        document.getElementById('sim-postal-btn').addEventListener('click', () => {
+          checkPostalCode(document.getElementById('sim-postal-input').value);
+        });
+        document.getElementById('sim-postal-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') checkPostalCode(e.target.value);
+        });
+        document.querySelectorAll('.postal-chips .p-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const code = chip.getAttribute('data-postal');
+            document.getElementById('sim-postal-input').value = code;
+            checkPostalCode(code);
+          });
+        });
+
+        document.querySelectorAll('.insp-tab').forEach((tab) => {
+          tab.addEventListener('click', () => {
+            const target = tab.getAttribute('data-insp');
+            document.querySelectorAll('.insp-tab').forEach((b) => b.classList.toggle('active', b === tab));
+            ['code', 'telemetry', 'directory'].forEach((k) => {
+              document.getElementById(`insp-${k}`).classList.toggle('hidden', k !== target);
+            });
+            if (target === 'directory') loadDirectory();
+          });
+        });
+
+        document.getElementById('copy-sim-code-btn').addEventListener('click', async () => {
+          const txt = document.getElementById('sim-code-output').textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(txt);
+            const btn = document.getElementById('copy-sim-code-btn');
+            btn.textContent = I18N[state.lang].btn_copied;
+            setTimeout(() => { btn.textContent = I18N[state.lang].btn_copy; }, 1500);
+          }
+        });
+
+        document.getElementById('dir-search').addEventListener('input', loadDirectory);
+        document.getElementById('dir-zone').addEventListener('change', loadDirectory);
+        document.getElementById('dir-tbody').addEventListener('click', (e) => {
+          const btn = e.target.closest('.dir-test-btn');
+          if (!btn) return;
+          const code = btn.getAttribute('data-postal');
+          document.getElementById('sim-postal-input').value = code;
+          checkPostalCode(code);
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        applyTranslations();
+        bindEvents();
+        mountSimulatedWidget();
+        checkPostalCode(document.getElementById('sim-postal-input').value);
+        loadDirectory();
+      });
+    })();
+  </script>
+</body>
+</html>

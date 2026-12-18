@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title>DevisMTL — Facture &amp; Activation de licence</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-hover: #0d625b;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: #e2e8f0;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: #0f172a;
+      color: #fff;
+      padding: 8px 14px;
+      z-index: 200;
+      font-weight: 700;
+      border-radius: 0 0 8px 0;
+    }
+    .skip-link:focus { left: 8px; top: 8px; }
+    .toolbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toolbar a, .toolbar button {
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #fff;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .toolbar a:hover, .toolbar button:hover { background: #334155; }
+    .toolbar button.primary { background: var(--primary); border-color: #14b8a6; }
+    .toolbar button.primary:hover { background: var(--primary-hover); }
+    .lang-pill {
+      display: inline-flex;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 2px;
+    }
+    .lang-pill button {
+      border: 0;
+      background: transparent;
+      color: #94a3b8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+    }
+    .lang-pill button.active { background: #14b8a6; color: #0f172a; }
+    .sheet {
+      max-width: 820px;
+      margin: 24px auto 48px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 20px 44px -16px rgba(15, 23, 42, 0.25);
+    }
+    h1, h2 { text-wrap: balance; }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 18px;
+      margin-bottom: 20px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .badge-paid { background: #dcfce7; color: #166534; }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-cancelled { background: #fee2e2; color: #991b1b; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 0.88rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { font-size: 0.78rem; text-transform: uppercase; color: #64748b; }
+    .right { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .snippet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .btn-copy {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .btn-copy:hover { border-color: var(--primary); color: var(--primary); }
+    .copy-feedback {
+      font-size: 0.8rem;
+      color: var(--primary);
+      font-weight: 700;
+      margin-left: 8px;
+    }
+    .code-pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin: 0;
+    }
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    @media print {
+      .toolbar, .no-print, .skip-link { display: none !important; }
+      body { background: #fff; }
+      .sheet { box-shadow: none; margin: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#doc-root" class="skip-link" id="skip-link">Aller au contenu principal</a>
+  <div class="toolbar">
+    <strong id="tb-title">DevisMTL · Facture &amp; Licence</strong>
+    <div class="toolbar-actions">
+      <div class="lang-pill" role="group" aria-label="Language">
+        <button type="button" id="btn-lang-fr" class="active" aria-pressed="true">FR</button>
+        <button type="button" id="btn-lang-en" aria-pressed="false">EN</button>
+      </div>
+      <a id="tb-sim" href="/simulator">Simulateur ↗</a>
+      <a id="tb-quote" href="/">Page widget ↗</a>
+      <button type="button" id="tb-print" class="primary" onclick="window.print()">🖨️ Imprimer / PDF</button>
+    </div>
+  </div>
+
+  <main class="sheet" id="doc-root" tabindex="-1"></main>
+
+  <script>
+    (() => {
+      'use strict';
+      const doc = window.__DEVISMTL_ORDER_DOC__ || {};
+      const o = doc.order || {};
+      const plan = doc.plan || {};
+      const snippets = doc.embed_snippets || {};
+      let lang = o.lang === 'en' ? 'en' : 'fr';
+
+      function escapeHtml(val) {
+        return String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function sanitizeUrl(raw, fallback = '#') {
+        const str = String(raw ?? '').trim();
+        if (!str || str.startsWith('//')) return fallback;
+        try {
+          const parsed = new URL(str, window.location.origin);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return parsed.href;
+          }
+        } catch (_err) {
+          return fallback;
+        }
+        return fallback;
+      }
+
+      function cad(cents) {
+        const val = (Number(cents) || 0) / 100;
+        return lang === 'en'
+          ? '$' + val.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' CAD'
+          : val.toLocaleString('fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $ CAD';
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (_e) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      async function copySnippet() {
+        const text = String(snippets.floating || '');
+        const fb = document.getElementById('copy-status');
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          } catch (_e) {
+            copied = fallbackCopy(text);
+          }
+        } else {
+          copied = fallbackCopy(text);
+        }
+        if (fb) {
+          fb.textContent = copied
+            ? (lang === 'en' ? 'Copied!' : 'Copié !')
+            : (lang === 'en' ? 'Copy failed' : 'Échec copie');
+          setTimeout(() => { if (fb) fb.textContent = ''; }, 1800);
+        }
+      }
+
+      function render() {
+        document.documentElement.lang = lang;
+        document.getElementById('skip-link').textContent = lang === 'en' ? 'Skip to main content' : 'Aller au contenu principal';
+        document.getElementById('tb-title').textContent = lang === 'en' ? 'DevisMTL · Invoice & License' : 'DevisMTL · Facture & Licence';
+        document.getElementById('tb-sim').textContent = lang === 'en' ? 'Simulator ↗' : 'Simulateur ↗';
+        document.getElementById('tb-quote').textContent = lang === 'en' ? 'Widget page ↗' : 'Page widget ↗';
+        document.getElementById('tb-print').textContent = lang === 'en' ? '🖨️ Print / PDF' : '🖨️ Imprimer / PDF';
+
+        const frBtn = document.getElementById('btn-lang-fr');
+        const enBtn = document.getElementById('btn-lang-en');
+        frBtn.classList.toggle('active', lang === 'fr');
+        enBtn.classList.toggle('active', lang === 'en');
+        frBtn.setAttribute('aria-pressed', String(lang === 'fr'));
+        enBtn.setAttribute('aria-pressed', String(lang === 'en'));
+
+        document.getElementById('tb-sim').href = sanitizeUrl(doc.simulator_url, '/simulator');
+        document.getElementById('tb-quote').href = sanitizeUrl(snippets.direct_url, '/');
+
+        const statusClass = o.payment_status === 'paid' ? 'badge-paid' : (o.payment_status === 'cancelled' ? 'badge-cancelled' : 'badge-pending');
+        const planName = lang === 'en' ? (plan.name_en || o.plan_id || '') : (plan.name_fr || o.plan_id || '');
+        const safeDirectUrl = sanitizeUrl(snippets.direct_url, '#');
+        const safeFloatingSnippet = String(snippets.floating || '');
+
+        const statusLabels = {
+          paid: lang === 'en' ? 'paid' : 'payé',
+          pending: lang === 'en' ? 'pending' : 'en attente',
+          cancelled: lang === 'en' ? 'cancelled' : 'annulé'
+        };
+        const statusText = statusLabels[o.payment_status] || o.payment_status || 'paid';
+
+        const cycleLabel = o.billing_cycle === 'annual'
+          ? (lang === 'en' ? 'annual' : 'annuel')
+          : (lang === 'en' ? 'monthly' : 'mensuel');
+
+        const setupText = o.setup_addon
+          ? (lang === 'en' ? ' + Turnkey setup' : ' + Implantation clé en main')
+          : '';
+        const promoText = o.promo_code ? ' · Promo ' + escapeHtml(o.promo_code) : '';
+
+        document.getElementById('doc-root').innerHTML = `
+          <div class="head">
+            <div>
+              <h1 style="margin:0 0 4px;font-size:1.5rem;">DevisMTL SaaS</h1>
+              <div style="color:#475569;font-size:0.88rem;">${lang === 'en' ? 'Official Invoice' : 'Facture officielle'} · #${escapeHtml(o.order_number || '')}</div>
+            </div>
+            <div style="text-align:right;">
+              <span class="badge ${statusClass}">${escapeHtml(statusText)}</span>
+              <div style="font-size:0.82rem;color:#64748b;margin-top:6px;">${escapeHtml((o.created_at || '').slice(0, 10))}</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="box">
+              <strong>${lang === 'en' ? 'Billed To' : 'Facturé à'}</strong><br>
+              ${escapeHtml(o.business_name || '')}<br>
+              ${escapeHtml(o.customer_name || '')}<br>
+              ${escapeHtml(o.customer_email || '')}${o.customer_phone ? ' · ' + escapeHtml(o.customer_phone) : ''}<br>
+              ${escapeHtml(o.billing_postal_code || '')}${o.billing_region ? ' · ' + escapeHtml(o.billing_region) : ''}
+            </div>
+            <div class="box">
+              <strong>${lang === 'en' ? 'License & Coverage' : 'Licence & Couverture'}</strong><br>
+              <div><strong>${lang === 'en' ? 'Key:' : 'Clé :'}</strong> <code>${escapeHtml(o.license_key || '')}</code></div>
+              <div><strong>Tenant:</strong> <code>${escapeHtml(o.tenant_slug || '')}</code></div>
+              <div><strong>Zone:</strong> ${escapeHtml(o.coverage_scope || 'all_quebec')}</div>
+              <div><strong>Mode:</strong> ${escapeHtml(o.payment_provider || 'instant')}</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th class="right">${lang === 'en' ? 'Amount' : 'Montant'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>${lang === 'en' ? 'DevisMTL Plan' : 'Forfait DevisMTL'} <strong>${escapeHtml(planName)}</strong> (${escapeHtml(cycleLabel)})${escapeHtml(setupText)}${promoText}</td>
+                <td class="right">${escapeHtml(cad(o.subtotal_cents))}</td>
+              </tr>
+              <tr>
+                <td>${lang === 'en' ? 'GST (5%)' : 'TPS (5 %)'}</td>
+                <td class="right">${escapeHtml(cad(o.tps_cents))}</td>
+              </tr>
+              <tr>
+                <td>${lang === 'en' ? 'QST (9.975%)' : 'TVQ (9,975 %)'}</td>
+                <td class="right">${escapeHtml(cad(o.tvq_cents))}</td>
+              </tr>
+              <tr>
+                <td><strong>${lang === 'en' ? 'Total (incl. tax)' : 'Total TTC'}</strong></td>
+                <td class="right"><strong>${escapeHtml(cad(o.total_cents))}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="no-print">
+            <div class="snippet-head">
+              <h2 style="font-size:1rem;margin:0;">${lang === 'en' ? 'Widget Installation Snippet' : 'Code d’installation universelle'}</h2>
+              <div>
+                <button type="button" id="copy-snippet-btn" class="btn-copy">${lang === 'en' ? 'Copy snippet' : 'Copier le code'}</button>
+                <span id="copy-status" class="copy-feedback" aria-live="polite" role="status"></span>
+              </div>
+            </div>
+            <pre class="code-pre" id="snippet-pre">${escapeHtml(safeFloatingSnippet)}</pre>
+            <p style="font-size:0.84rem;color:#475569;margin-top:8px;">
+              ${lang === 'en' ? 'Direct Share Link:' : 'Lien direct client :'} <a href="${escapeHtml(safeDirectUrl)}" rel="noopener noreferrer">${escapeHtml(safeDirectUrl)}</a>
+            </p>
+          </div>
+        `;
+
+        const copyBtn = document.getElementById('copy-snippet-btn');
+        if (copyBtn) copyBtn.addEventListener('click', copySnippet);
+      }
+
+      document.getElementById('btn-lang-fr').addEventListener('click', () => { lang = 'fr'; render(); });
+      document.getElementById('btn-lang-en').addEventListener('click', () => { lang = 'en'; render(); });
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevisMTL — Désabonnement / Unsubscribe</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      line-height: 1.5;
+    }
+    .card {
+      width: 100%;
+      max-width: 500px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      box-shadow: 0 20px 40px -16px rgba(15, 23, 42, 0.14);
+      overflow: hidden;
+    }
+    .card-top {
+      height: 5px;
+      background: linear-gradient(90deg, #0f766e, #14b8a6);
+    }
+    .card-head {
+      padding: 18px 22px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 15px;
+      color: #0f172a;
+    }
+    .brand-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #0f766e;
+      color: #ffffff;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lang-toggle {
+      display: inline-flex;
+      background: #e2e8f0;
+      border-radius: 999px;
+      padding: 2px;
+    }
+    .lang-toggle button {
+      border: 0;
+      background: transparent;
+      color: #475569;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .lang-toggle button.is-active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    }
+    .card-body {
+      padding: 26px 24px 28px;
+      text-align: center;
+    }
+    .status-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 14px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .status-icon.is-loading {
+      background: #f1f5f9;
+      color: #0f766e;
+    }
+    .status-icon.is-success {
+      background: #ecfdf5;
+      color: #059669;
+    }
+    .status-icon.is-error {
+      background: #fef2f2;
+      color: #dc2626;
+    }
+    .spinner {
+      width: 26px;
+      height: 26px;
+      border: 3px solid #cbd5e1;
+      border-top-color: #0f766e;
+      border-radius: 999px;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    p.subtitle {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #475569;
+    }
+    .details-box {
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      display: grid;
+      gap: 8px;
+      font-size: 13.5px;
+    }
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .detail-label {
+      color: #64748b;
+      font-weight: 500;
+    }
+    .detail-val {
+      color: #0f172a;
+      font-weight: 700;
+      word-break: break-all;
+      text-align: right;
+    }
+    .compliance-note {
+      font-size: 12px;
+      color: #64748b;
+      margin-bottom: 20px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px;
+      border-radius: 10px;
+      background: #0f766e;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .back-link:hover {
+      background: #0d9488;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="card-top"></div>
+    <div class="card-head">
+      <div class="brand">
+        <span class="brand-badge">DM</span>
+        <span>DevisMTL</span>
+      </div>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button type="button" id="btn-fr" class="is-active">FR</button>
+        <button type="button" id="btn-en">EN</button>
+      </div>
+    </div>
+    <div class="card-body" id="content"></div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var I18N = {
+        fr: {
+          loadingTitle: 'Traitement de votre demande…',
+          loadingSub: 'Nous mettons à jour vos préférences de communication.',
+          successTitle: 'Désabonnement confirmé',
+          successSub: 'Vous ne recevrez plus de messages de suivi automatisés pour cette soumission.',
+          refLabel: 'Référence',
+          emailLabel: 'Courriel',
+          dateLabel: 'Confirmé le',
+          compliance: 'Conformément à la Loi 25 du Québec et à la Loi canadienne anti-pourriel (LCAP), votre retrait a été enregistré immédiatement.',
+          errorTitle: 'Lien invalide ou expiré',
+          errorSub: 'Nous n’avons pas pu trouver cette demande de désabonnement. Vérifiez le lien reçu par courriel ou contactez directement l’entreprise.',
+          backHome: 'Retour à l’accueil'
+        },
+        en: {
+          loadingTitle: 'Processing your request…',
+          loadingSub: 'Updating your communication preferences.',
+          successTitle: 'Unsubscribe confirmed',
+          successSub: 'You will no longer receive automated follow-up messages for this quote request.',
+          refLabel: 'Reference',
+          emailLabel: 'Email',
+          dateLabel: 'Confirmed on',
+          compliance: 'In compliance with Quebec Law 25 and Canada’s Anti-Spam Legislation (CASL), your opt-out has been recorded immediately.',
+          errorTitle: 'Invalid or expired link',
+          errorSub: 'We could not locate this unsubscribe token. Please verify the link in your email or contact the business directly.',
+          backHome: 'Back to home'
+        }
+      };
+
+      var params = new URLSearchParams(window.location.search);
+      var lang = params.get('lang') === 'en' ? 'en' : 'fr';
+      var state = { status: 'loading', data: null };
+
+      var btnFr = document.getElementById('btn-fr');
+      var btnEn = document.getElementById('btn-en');
+      var contentEl = document.getElementById('content');
+
+      function escapeHtml(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatTimestamp(isoStr) {
+        if (!isoStr) return '';
+        try {
+          var d = new Date(isoStr);
+          if (Number.isNaN(d.getTime())) return isoStr;
+          return d.toLocaleString(lang === 'fr' ? 'fr-CA' : 'en-CA', {
+            dateStyle: 'medium',
+            timeStyle: 'short'
+          });
+        } catch (_e) {
+          return isoStr;
+        }
+      }
+
+      function render() {
+        var t = I18N[lang];
+        document.documentElement.lang = lang;
+        btnFr.classList.toggle('is-active', lang === 'fr');
+        btnEn.classList.toggle('is-active', lang === 'en');
+
+        if (state.status === 'loading') {
+          contentEl.innerHTML =
+            '<div class="status-icon is-loading"><div class="spinner"></div></div>' +
+            '<h1>' + escapeHtml(t.loadingTitle) + '</h1>' +
+            '<p class="subtitle">' + escapeHtml(t.loadingSub) + '</p>';
+          return;
+        }
+
+        if (state.status === 'success' && state.data) {
+          var d = state.data;
+          var dateStr = formatTimestamp(d.opted_out_at);
+          contentEl.innerHTML =
+            '<div class="status-icon is-success">✓</div>' +
+            '<h1>' + escapeHtml(t.successTitle) + '</h1>' +
+            '<p class="subtitle">' + escapeHtml(t.successSub) + '</p>' +
+            '<div class="details-box">' +
+              (d.reference ? '<div class="detail-row"><span class="detail-label">' + escapeHtml(t.refLabel) + '</span><span class="detail-val">' + escapeHtml(d.reference) + '</span></div>' : '') +
+              (d.customer_email ? '<div class="detail-row"><span class="detail-label">' + escapeHtml(t.emailLabel) + '</span><span class="detail-val">' + escapeHtml(d.customer_email) + '</span></div>' : '') +
+              (dateStr ? '<div class="detail-row"><span class="detail-label">' + escapeHtml(t.dateLabel) + '</span><span class="detail-val">' + escapeHtml(dateStr) + '</span></div>' : '') +
+            '</div>' +
+            '<p class="compliance-note">' + escapeHtml(t.compliance) + '</p>' +
+            '<a href="/" class="back-link">' + escapeHtml(t.backHome) + '</a>';
+          return;
+        }
+
+        contentEl.innerHTML =
+          '<div class="status-icon is-error">!</div>' +
+          '<h1>' + escapeHtml(t.errorTitle) + '</h1>' +
+          '<p class="subtitle">' + escapeHtml(t.errorSub) + '</p>' +
+          '<a href="/" class="back-link">' + escapeHtml(t.backHome) + '</a>';
+      }
+
+      btnFr.addEventListener('click', function () {
+        lang = 'fr';
+        render();
+      });
+      btnEn.addEventListener('click', function () {
+        lang = 'en';
+        render();
+      });
+
+      var match = (window.location.pathname || '').match(/\/optout\/([^/?#]+)/i);
+      var token = match ? decodeURIComponent(match[1]) : (params.get('token') || '');
+
+      render();
+
+      if (!token) {
+        state.status = 'error';
+        render();
+        return;
+      }
+
+      fetch('/api/public/optout/' + encodeURIComponent(token), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            return { ok: res.ok, data: data };
+          });
+        })
+        .then(function (result) {
+          if (result.ok && result.data && result.data.ok !== false) {
+            state.status = 'success';
+            state.data = result.data;
+          } else {
+            state.status = 'error';
+          }
+          render();
+        })
+        .catch(function () {
+          state.status = 'error';
+          render();
+        });
+    })();
+  </script>
+</body>
+</html>

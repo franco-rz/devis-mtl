@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevisMTL — Tableau de bord Admin SaaS</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/widget.js" defer></script>
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+
+  <!-- LOGIN VIEW -->
+  <section id="login-view" class="login-screen hidden">
+    <div class="login-card">
+      <div class="login-head">
+        <a href="/" class="brand">
+          <span class="brand-mark">DM</span>
+          <span>DevisMTL Admin</span>
+        </a>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang-btn="fr">FR</button>
+          <button type="button" class="lang-btn" data-lang-btn="en">EN</button>
+        </div>
+      </div>
+
+      <h1 data-i18n="login_title">Connexion à votre espace SaaS</h1>
+      <p class="login-sub" data-i18n="login_sub">Gérez vos clients montréalais, soumissions, tarifs TPS/TVQ et suivis automatisés.</p>
+
+      <div id="login-error" class="alert-error hidden" style="margin-bottom:14px;"></div>
+
+      <form id="login-form" class="login-form">
+        <div class="field">
+          <label for="login-email" data-i18n="login_email_label">Courriel</label>
+          <input id="login-email" type="email" class="input" autocomplete="email" required placeholder="admin@devismtl.ca">
+        </div>
+        <div class="field">
+          <label for="login-password" data-i18n="login_pass_label">Mot de passe</label>
+          <input id="login-password" type="password" class="input" autocomplete="current-password" required placeholder="••••••••">
+        </div>
+        <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width:100%;" data-i18n="login_btn">Se connecter</button>
+      </form>
+
+      <div class="demo-box">
+        <div class="demo-creds">admin@devismtl.ca / Montreal2026!</div>
+        <button type="button" id="demo-signin-btn" class="btn btn-accent" style="width:100%;" data-i18n="demo_signin">
+          Connexion démo (1 clic)
+        </button>
+      </div>
+
+      <div class="security-note" data-i18n="prod_warning">
+        Note de sécurité : ces identifiants servent uniquement à la démonstration. Modifiez le mot de passe et DEVISMTL_SECRET_KEY avant la mise en production.
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTHENTICATED APP SHELL -->
+  <div id="app-shell" class="hidden">
+    <header class="app-bar">
+      <div class="app-bar-inner">
+        <div class="app-bar-left">
+          <a href="/" class="brand" title="Landing Page">
+            <span class="brand-mark">DM</span>
+            <span>DevisMTL</span>
+          </a>
+
+          <div class="tenant-switcher">
+            <select id="tenant-select" class="select" aria-label="Select tenant"></select>
+            <button type="button" id="open-new-tenant-btn" class="btn btn-primary btn-sm" data-i18n="new_tenant_btn">+ Nouveau client</button>
+          </div>
+        </div>
+
+        <div class="app-bar-right">
+          <a id="quick-quote-link" href="/q/menage-montreal" target="_blank" rel="noopener" class="btn btn-outline btn-sm" data-i18n="quick_quote">Page directe ↗</a>
+          <a href="/simulator" target="_blank" rel="noopener" class="btn btn-outline btn-sm" data-i18n="quick_sim">Simulateur ↗</a>
+          <a href="/promo" target="_blank" rel="noopener" class="btn btn-outline btn-sm" data-i18n="quick_promo">Promo &amp; Pubs ↗</a>
+          <a href="/demo-hosts" target="_blank" rel="noopener" class="btn btn-outline btn-sm" data-i18n="quick_lab">Labo compatibilité ↗</a>
+          <div class="lang-toggle" role="group" aria-label="Language">
+            <button type="button" class="lang-btn active" data-lang-btn="fr">FR</button>
+            <button type="button" class="lang-btn" data-lang-btn="en">EN</button>
+          </div>
+          <span id="user-badge" class="user-pill">admin@devismtl.ca</span>
+          <button type="button" id="logout-btn" class="btn btn-outline btn-sm" data-i18n="logout_btn">Déconnexion</button>
+        </div>
+      </div>
+
+      <nav class="tabs-bar" aria-label="Dashboard sections">
+        <div class="tabs-inner">
+          <button type="button" class="tab-btn active" data-tab="overview" data-i18n="tab_overview">Tableau de bord</button>
+          <button type="button" class="tab-btn" data-tab="leads" data-i18n="tab_leads">Leads &amp; Pipeline</button>
+          <button type="button" class="tab-btn" data-tab="pricing" data-i18n="tab_pricing">Services &amp; Tarifs</button>
+          <button type="button" class="tab-btn" data-tab="followups" data-i18n="tab_followups">Suivis automatisés</button>
+          <button type="button" class="tab-btn" data-tab="appearance" data-i18n="tab_appearance">Apparence</button>
+          <button type="button" class="tab-btn" data-tab="install" data-i18n="tab_install">Installation</button>
+          <button type="button" class="tab-btn" data-tab="orders" data-i18n="tab_orders">Ventes &amp; Facturation</button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="tab-panel">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="ov_title">Vue d'ensemble &amp; Performance</h2>
+            <p id="ov-subtitle"></p>
+          </div>
+          <button type="button" id="ov-refresh-btn" class="btn btn-outline btn-sm" data-i18n="refresh_btn">Actualiser</button>
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_leads">Total Soumissions</div>
+            <div class="kpi-val" id="kpi-total-leads">0</div>
+            <div class="kpi-sub" id="kpi-status-summary"></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_pipeline">Pipeline (CAD)</div>
+            <div class="kpi-val" id="kpi-pipeline">0 $</div>
+            <div class="kpi-sub" id="kpi-booked-sub"></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_conv">Taux de conversion</div>
+            <div class="kpi-val" id="kpi-conversion">0 %</div>
+            <div class="kpi-sub" data-i18n="kpi_conv_sub">Soumissions réservées / total</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_followups">Suivis en attente</div>
+            <div class="kpi-val" id="kpi-pending-followups">0</div>
+            <div class="kpi-sub" id="kpi-sent-sub"></div>
+          </div>
+        </div>
+
+        <div class="card" id="funnel-card">
+          <div class="card-title">
+            <span data-i18n="ov_funnel_title">Entonnoir de conversion</span>
+            <div class="funnel-rates" id="funnel-rates"></div>
+          </div>
+          <div id="funnel-chart" class="funnel-bars"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span data-i18n="ov_zones_title">Répartition par secteur du Grand Montréal</span>
+            </div>
+            <div id="zone-chart" class="zone-bars"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span data-i18n="ov_status_title">État du pipeline</span>
+            </div>
+            <div id="status-breakdown" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;"></div>
+            <div class="card-title" style="margin-top:8px;">
+              <span data-i18n="ov_recent_title">Soumissions récentes</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-i18n="col_client">Client</th>
+                    <th data-i18n="col_zone">Secteur</th>
+                    <th data-i18n="col_total">Total</th>
+                    <th data-i18n="col_status">Statut</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-leads-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LEADS & PIPELINE -->
+      <section id="tab-leads" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="leads_title">Leads &amp; Pipeline CRM</h2>
+            <p data-i18n="leads_sub">Filtrez, mettez à jour les statuts, vérifiez les journaux Loi 25 et exportez en CSV.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a id="export-csv-btn" href="#" class="btn btn-outline" data-i18n="export_csv">Exporter CSV</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="filter-bar">
+            <input id="lead-search" type="search" class="input" placeholder="Rechercher nom, courriel, téléphone, code postal...">
+            <select id="lead-status-filter" class="select">
+              <option value="" data-i18n="filter_all_status">Tous les statuts</option>
+              <option value="new">new</option>
+              <option value="contacted">contacted</option>
+              <option value="quoted">quoted</option>
+              <option value="booked">booked</option>
+              <option value="lost">lost</option>
+            </select>
+            <select id="lead-zone-filter" class="select">
+              <option value="" data-i18n="filter_all_zones">Tous les secteurs</option>
+              <option value="montreal_island">Île de Montréal</option>
+              <option value="laval">Laval</option>
+              <option value="south_shore">Rive-Sud &amp; Montérégie</option>
+              <option value="north_shore">Rive-Nord &amp; Couronne</option>
+              <option value="quebec_regions">Partout au Québec</option>
+              <option value="outside_area">Hors Québec</option>
+            </select>
+            <button type="button" id="leads-refresh-btn" class="btn btn-primary btn-sm" data-i18n="filter_apply">Filtrer</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="col_date">Date</th>
+                  <th data-i18n="col_client">Client</th>
+                  <th data-i18n="col_service_zone">Service &amp; Secteur</th>
+                  <th data-i18n="col_total">Total (TPS/TVQ)</th>
+                  <th data-i18n="col_status">Statut</th>
+                  <th data-i18n="col_actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="leads-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SERVICES & PRICING -->
+      <section id="tab-pricing" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="pricing_title">Studio Services &amp; Tarifs</h2>
+            <p data-i18n="pricing_sub">Chargez un modèle industriel québécois ou personnalisez chaque service, option et surcharge par zone.</p>
+          </div>
+          <button type="button" id="save-pricing-btn" class="btn btn-primary" data-i18n="save_changes">Enregistrer la configuration</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title" data-i18n="preset_title">Modèle d'industrie rapide (1 clic)</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            <select id="preset-select" class="select" style="max-width:320px;"></select>
+            <button type="button" id="apply-preset-btn" class="btn btn-accent" data-i18n="apply_preset">Appliquer ce modèle</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title" data-i18n="biz_info_title">Profil entreprise &amp; Taxes Québec</div>
+            <div class="grid-2" style="gap:12px;">
+              <div class="field">
+                <label for="cfg-business-name" data-i18n="lbl_biz_name">Nom de l'entreprise</label>
+                <input id="cfg-business-name" type="text" class="input">
+              </div>
+              <div class="field">
+                <label for="cfg-phone" data-i18n="lbl_phone">Téléphone</label>
+                <input id="cfg-phone" type="text" class="input">
+              </div>
+              <div class="field">
+                <label for="cfg-email" data-i18n="lbl_email">Courriel</label>
+                <input id="cfg-email" type="email" class="input">
+              </div>
+              <div class="field">
+                <label for="cfg-website" data-i18n="lbl_website">Site web</label>
+                <input id="cfg-website" type="text" class="input">
+              </div>
+              <div class="field">
+                <label for="cfg-booking-url" data-i18n="lbl_booking">Lien de réservation (Calendly / Cal.com)</label>
+                <input id="cfg-booking-url" type="text" class="input">
+              </div>
+              <div class="field">
+                <label for="cfg-default-lang" data-i18n="lbl_default_lang">Langue par défaut (Loi 96)</label>
+                <select id="cfg-default-lang" class="select">
+                  <option value="fr">Français (FR)</option>
+                  <option value="en">English (EN)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfg-tps-num" data-i18n="lbl_tps_num">Numéro TPS (5 %)</label>
+                <input id="cfg-tps-num" type="text" class="input" placeholder="123456789 RT0001">
+              </div>
+              <div class="field">
+                <label for="cfg-tvq-num" data-i18n="lbl_tvq_num">Numéro TVQ (9,975 %)</label>
+                <input id="cfg-tvq-num" type="text" class="input" placeholder="1234567890 TQ0001">
+              </div>
+            </div>
+            <div style="margin-top:14px;">
+              <label class="checkbox-row">
+                <input id="cfg-charge-taxes" type="checkbox" checked>
+                <span data-i18n="lbl_charge_taxes">Appliquer automatiquement la TPS (5 %) et la TVQ (9,975 %)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span data-i18n="zones_title">Zones desservies &amp; Frais de déplacement (CAD)</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+              <button type="button" class="btn btn-outline btn-sm zone-scope-btn" data-scope="montreal_only" data-i18n="scope_mtl">Montréal seul.</button>
+              <button type="button" class="btn btn-outline btn-sm zone-scope-btn" data-scope="greater_montreal" data-i18n="scope_gmtl">Grand Montréal (MTL+Laval+Rives)</button>
+              <button type="button" class="btn btn-accent btn-sm zone-scope-btn" data-scope="all_quebec" data-i18n="scope_qc">Tout le Québec (G, H, J)</button>
+            </div>
+            <div id="zones-editor"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="services_title">Catalogue de services &amp; Options additionnelles</span>
+            <button type="button" id="add-service-btn" class="btn btn-outline btn-sm" data-i18n="add_service">+ Ajouter un service</button>
+          </div>
+          <div id="services-editor"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: FOLLOW-UPS & OUTBOX -->
+      <section id="tab-followups" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="fu_title">Suivis automatisés &amp; Boîte d'envoi (Outbox)</h2>
+            <p data-i18n="fu_sub">Personnalisez votre séquence FR/EN et exécutez les suivis planifiés en un clic.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="run-due-btn" class="btn btn-outline" data-i18n="run_due_btn">Exécuter les suivis dus</button>
+            <button type="button" id="run-force-btn" class="btn btn-accent" data-i18n="run_force_btn">Tout exécuter maintenant (Démo)</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="fu_templates_title">Séquence &amp; Modèles de messages</span>
+            <button type="button" id="save-templates-btn" class="btn btn-primary btn-sm" data-i18n="save_templates">Enregistrer les modèles</button>
+          </div>
+          <div style="font-size:0.8rem;color:var(--ink-soft);margin-bottom:8px;" data-i18n="merge_help">
+            Cliquez sur une variable pour l'insérer dans le champ sélectionné :
+          </div>
+          <div class="merge-chips" id="merge-chips">
+            <button type="button" class="chip" data-tag="{{customer_name}}">{{customer_name}}</button>
+            <button type="button" class="chip" data-tag="{{business_name}}">{{business_name}}</button>
+            <button type="button" class="chip" data-tag="{{service_name}}">{{service_name}}</button>
+            <button type="button" class="chip" data-tag="{{range_total}}">{{range_total}}</button>
+            <button type="button" class="chip" data-tag="{{zone_name}}">{{zone_name}}</button>
+            <button type="button" class="chip" data-tag="{{quote_url}}">{{quote_url}}</button>
+            <button type="button" class="chip" data-tag="{{booking_url}}">{{booking_url}}</button>
+            <button type="button" class="chip" data-tag="{{optout_url}}">{{optout_url}}</button>
+          </div>
+          <div id="templates-editor"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="outbox_title">Boîte d'envoi des suivis (Outbox)</span>
+            <button type="button" id="refresh-followups-btn" class="btn btn-outline btn-sm" data-i18n="refresh_btn">Actualiser</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-i18n="col_status">Statut</th>
+                  <th data-i18n="col_channel">Canal</th>
+                  <th data-i18n="col_recipient">Destinataire</th>
+                  <th data-i18n="col_subject">Sujet / Extrait</th>
+                  <th data-i18n="col_scheduled">Planifié / Envoyé</th>
+                  <th data-i18n="col_actions">Aperçu</th>
+                </tr>
+              </thead>
+              <tbody id="outbox-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span data-i18n="integrations_title">Webhooks HMAC &amp; Paramètres d'envoi</span>
+            <button type="button" id="save-integrations-btn" class="btn btn-primary btn-sm" data-i18n="save_integrations">Enregistrer les intégrations</button>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="int-webhook-url" data-i18n="lbl_webhook_url">URL Webhook (Zapier / Make / CRM)</label>
+              <input id="int-webhook-url" type="url" class="input" placeholder="https://hooks.zapier.com/...">
+            </div>
+            <div class="field">
+              <label for="int-webhook-secret" data-i18n="lbl_webhook_secret">Secret de signature HMAC-SHA256</label>
+              <input id="int-webhook-secret" type="text" class="input input-mono" placeholder="whsec_...">
+            </div>
+            <div class="field">
+              <label for="int-notify-email" data-i18n="lbl_notify_email">Courriel de notification interne</label>
+              <input id="int-notify-email" type="email" class="input" placeholder="ventes@entreprise.ca">
+            </div>
+          </div>
+          <p style="margin:12px 0 0;font-size:0.82rem;color:var(--ink-soft);" data-i18n="smtp_env_note">
+            Les identifiants SMTP, Resend et Twilio sont lus depuis les variables d'environnement (.env). Sans fournisseur configuré, chaque envoi est journalisé en mode aperçu sécurisé dans l'Outbox ci-dessus.
+          </p>
+        </div>
+      </section>
+
+      <!-- TAB 5: APPEARANCE -->
+      <section id="tab-appearance" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="app_title">Personnalisation &amp; Aperçu en direct</h2>
+            <p data-i18n="app_sub">Ajustez les couleurs, libellés et mode d'affichage avec prévisualisation réelle via widget.js.</p>
+          </div>
+          <button type="button" id="save-appearance-btn" class="btn btn-primary" data-i18n="save_appearance">Enregistrer l'apparence</button>
+        </div>
+
+        <div class="appearance-split">
+          <div class="card" style="margin-bottom:0;">
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div class="grid-2" style="gap:12px;">
+                <div class="field">
+                  <label for="app-primary-hex" data-i18n="lbl_primary_color">Couleur principale</label>
+                  <div class="color-pair">
+                    <input id="app-primary-color" type="color" value="#1d4ed8">
+                    <input id="app-primary-hex" type="text" class="input input-mono" value="#1d4ed8">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="app-accent-hex" data-i18n="lbl_accent_color">Couleur d'accent</label>
+                  <div class="color-pair">
+                    <input id="app-accent-color" type="color" value="#059669">
+                    <input id="app-accent-hex" type="text" class="input input-mono" value="#059669">
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid-2" style="gap:12px;">
+                <div class="field">
+                  <label for="app-initials" data-i18n="lbl_initials">Initiales du logo</label>
+                  <input id="app-initials" type="text" maxlength="4" class="input" placeholder="MM">
+                </div>
+                <div class="field">
+                  <label for="app-lang" data-i18n="lbl_widget_lang">Langue par défaut</label>
+                  <select id="app-lang" class="select">
+                    <option value="fr">FR</option>
+                    <option value="en">EN</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid-2" style="gap:12px;">
+                <div class="field">
+                  <label for="app-position" data-i18n="lbl_position">Position flottante</label>
+                  <select id="app-position" class="select">
+                    <option value="bottom-right" data-i18n="pos_br">Bas droite (bottom-right)</option>
+                    <option value="bottom-left" data-i18n="pos_bl">Bas gauche (bottom-left)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="app-reveal" data-i18n="lbl_reveal">Révélation du prix</label>
+                  <select id="app-reveal" class="select">
+                    <option value="gated" data-i18n="rev_gated">Après coordonnées (gated)</option>
+                    <option value="instant" data-i18n="rev_instant">Immédiate (instant)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid-2" style="gap:12px;">
+                <div class="field">
+                  <label for="app-theme" data-i18n="lbl_theme">Thème du widget</label>
+                  <select id="app-theme" class="select">
+                    <option value="light" data-i18n="theme_light">Clair / Light</option>
+                    <option value="dark" data-i18n="theme_dark">Sombre / Dark</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="app-radius" data-i18n="lbl_radius">Coins (Radius)</label>
+                  <select id="app-radius" class="select">
+                    <option value="sharp" data-i18n="rad_sharp">Net / Sharp</option>
+                    <option value="rounded" data-i18n="rad_rounded">Arrondi / Rounded</option>
+                    <option value="soft" data-i18n="rad_soft">Doux / Soft</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="app-rbq" data-i18n="lbl_rbq">Numéro RBQ (Licence)</label>
+                <input id="app-rbq" type="text" class="input input-mono" placeholder="5814-2209-01">
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:8px;padding:4px 0;">
+                <label class="checkbox-row">
+                  <input id="app-insured" type="checkbox">
+                  <span data-i18n="lbl_insured">Afficher le badge « Assuré · Grand Montréal »</span>
+                </label>
+                <label class="checkbox-row">
+                  <input id="app-hide-branding" type="checkbox">
+                  <span data-i18n="lbl_hide_branding">Mode marque blanche (masquer « Propulsé par DevisMTL »)</span>
+                </label>
+              </div>
+
+              <div class="grid-2" style="gap:12px;">
+                <div class="field">
+                  <label for="app-sla-fr" data-i18n="lbl_sla_fr">Délai de réponse (FR)</label>
+                  <input id="app-sla-fr" type="text" class="input" placeholder="Réponse sous 2 h ouvrables">
+                </div>
+                <div class="field">
+                  <label for="app-sla-en" data-i18n="lbl_sla_en">Response SLA (EN)</label>
+                  <input id="app-sla-en" type="text" class="input" placeholder="Reply within 2 business hours">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="app-launcher-fr" data-i18n="lbl_launcher_fr">Bouton flottant (FR)</label>
+                <input id="app-launcher-fr" type="text" class="input">
+              </div>
+              <div class="field">
+                <label for="app-launcher-en" data-i18n="lbl_launcher_en">Bouton flottant (EN)</label>
+                <input id="app-launcher-en" type="text" class="input">
+              </div>
+              <div class="field">
+                <label for="app-headline-fr" data-i18n="lbl_headline_fr">Titre du widget (FR)</label>
+                <input id="app-headline-fr" type="text" class="input">
+              </div>
+              <div class="field">
+                <label for="app-headline-en" data-i18n="lbl_headline_en">Titre du widget (EN)</label>
+                <input id="app-headline-en" type="text" class="input">
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <strong style="font-size:0.88rem;color:var(--ink);" data-i18n="live_preview_title">Aperçu interactif en direct</strong>
+              <span class="user-pill" id="preview-lang-pill">FR</span>
+            </div>
+            <div id="appearance-preview-mount"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: INSTALLATION -->
+      <section id="tab-install" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="inst_title">Centre d'installation universelle</h2>
+            <p data-i18n="inst_sub">Copiez le code adapté à votre site ou téléchargez le code QR vectoriel pour vos camions et factures.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span data-i18n="snip_1_title">1. Script flottant universel (Recommandé)</span>
+              <button type="button" class="btn btn-outline btn-sm copy-btn" data-copy-target="snip-floating" data-i18n="copy_btn">Copier</button>
+            </div>
+            <p style="margin:0;font-size:0.84rem;color:var(--ink-soft);" data-i18n="snip_1_desc">Ajoute un bouton discret en bas de chaque page et ouvre le calculateur isolé en Shadow DOM.</p>
+            <pre id="snip-floating" class="snippet-pre"></pre>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span data-i18n="snip_2_title">2. Intégration en ligne (Section de page)</span>
+              <button type="button" class="btn btn-outline btn-sm copy-btn" data-copy-target="snip-inline" data-i18n="copy_btn">Copier</button>
+            </div>
+            <p style="margin:0;font-size:0.84rem;color:var(--ink-soft);" data-i18n="snip_2_desc">Affiche le formulaire directement dans votre page « Soumission gratuite ».</p>
+            <pre id="snip-inline" class="snippet-pre"></pre>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span data-i18n="snip_3_title">3. Iframe auto-dimensionné</span>
+              <button type="button" class="btn btn-outline btn-sm copy-btn" data-copy-target="snip-iframe" data-i18n="copy_btn">Copier</button>
+            </div>
+            <p style="margin:0;font-size:0.84rem;color:var(--ink-soft);" data-i18n="snip_3_desc">Idéal pour les constructeurs qui limitent les scripts externes.</p>
+            <pre id="snip-iframe" class="snippet-pre"></pre>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span data-i18n="snip_4_title">4. Lien direct &amp; Code QR imprimable</span>
+              <button type="button" class="btn btn-outline btn-sm copy-btn" data-copy-target="snip-direct" data-i18n="copy_btn">Copier le lien</button>
+            </div>
+            <pre id="snip-direct" class="snippet-pre" style="margin-bottom:16px;"></pre>
+            <div class="qr-card">
+              <div id="qr-svg-container" class="qr-frame"></div>
+              <div style="flex:1;min-width:180px;">
+                <strong style="display:block;margin-bottom:6px;" data-i18n="qr_heading">Code QR vectoriel (SVG)</strong>
+                <p style="margin:0 0 12px;font-size:0.83rem;color:var(--ink-soft);" data-i18n="qr_desc">Scannable à haute résolution pour lettrage de camion, cartes d'affaires et soumissions papier.</p>
+                <button type="button" id="download-qr-btn" class="btn btn-primary btn-sm" data-i18n="download_qr">Télécharger SVG</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" data-i18n="guides_title">Guides étape par étape par plateforme</div>
+          <div id="platform-guides"></div>
+        </div>
+      </section>
+
+      <!-- TAB 7: SALES & BILLING -->
+      <section id="tab-orders" class="tab-panel hidden">
+        <div class="page-header">
+          <div>
+            <h2 data-i18n="orders_title">Ventes SaaS, Licences &amp; Facturation CAD</h2>
+            <p data-i18n="orders_sub">Suivez vos revenus récurrents (MRR), encaissez vos clients et créez des liens de commande personnalisés.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="/checkout" target="_blank" rel="noopener" class="btn btn-outline btn-sm" data-i18n="open_checkout">Ouvrir tunnel de vente ↗</a>
+            <button type="button" id="orders-refresh-btn" class="btn btn-outline btn-sm" data-i18n="refresh_btn">Actualiser</button>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_mrr">MRR Actif (CAD)</div>
+            <div class="kpi-val" id="kpi-mrr">0 $</div>
+            <div class="kpi-sub" data-i18n="kpi_mrr_sub">Revenu mensuel récurrent</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_rev">Total encaissé TTC</div>
+            <div class="kpi-val" id="kpi-rev">0 $</div>
+            <div class="kpi-sub" data-i18n="kpi_rev_sub">TPS &amp; TVQ incluses</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_paid_orders">Abonnements payés</div>
+            <div class="kpi-val" id="kpi-paid-orders">0</div>
+            <div class="kpi-sub" id="kpi-plan-split"></div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_pending_orders">Factures en attente</div>
+            <div class="kpi-val" id="kpi-pending-orders">0</div>
+            <div class="kpi-sub" data-i18n="kpi_pending_sub">En attente de paiement</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" data-i18n="new_order_title">Créer un lien de facture / vente client (1 clic)</div>
+          <form id="admin-new-order-form" class="grid-3" style="gap:10px;align-items:end;">
+            <div class="field">
+              <label data-i18n="lbl_biz_name">Nom de l'entreprise *</label>
+              <input id="ao-biz" type="text" class="input" required placeholder="Ex: Déneigement Rive-Sud Pro">
+            </div>
+            <div class="field">
+              <label data-i18n="col_client">Client *</label>
+              <input id="ao-name" type="text" class="input" required placeholder="Marc Gagnon">
+            </div>
+            <div class="field">
+              <label data-i18n="lbl_email">Courriel *</label>
+              <input id="ao-email" type="email" class="input" required placeholder="marc@deneigement.ca">
+            </div>
+            <div class="field">
+              <label data-i18n="nt_industry">Industrie</label>
+              <select id="ao-industry" class="select"></select>
+            </div>
+            <div class="field">
+              <label>Forfait / Plan</label>
+              <select id="ao-plan" class="select">
+                <option value="essential">Essentiel (29 $/mois)</option>
+                <option value="pro" selected>Pro (79 $/mois)</option>
+                <option value="multi">Multi-Équipes (149 $/mois)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Code postal (Québec)</label>
+              <input id="ao-postal" type="text" class="input" placeholder="J4W 1A1">
+            </div>
+            <label class="checkbox-row">
+              <input id="ao-setup" type="checkbox">
+              <span>+ Implantation 199 $</span>
+            </label>
+            <div class="field">
+              <label>Code promo</label>
+              <input id="ao-promo" type="text" class="input" placeholder="QUEBEC20">
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="ao_submit">Générer facture &amp; widget</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title" data-i18n="orders_table_title">Historique des commandes &amp; licences</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Commande</th>
+                  <th>Client &amp; Secteur</th>
+                  <th>Forfait &amp; Licence</th>
+                  <th>Total TTC</th>
+                  <th>Statut</th>
+                  <th>Facture / Widget</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- NEW TENANT MODAL -->
+  <div id="new-tenant-overlay" class="overlay overlay-center hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 data-i18n="nt_title">Créer un nouveau client (Tenant)</h3>
+        <button type="button" id="close-new-tenant-btn" class="btn btn-outline btn-sm">✕</button>
+      </div>
+      <form id="new-tenant-form" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="grid-2" style="gap:12px;">
+          <div class="field">
+            <label for="nt-name" data-i18n="nt_name">Nom de l'entreprise *</label>
+            <input id="nt-name" type="text" class="input" required placeholder="Ex: Toiture Express Montréal">
+          </div>
+          <div class="field">
+            <label for="nt-slug" data-i18n="nt_slug">Identifiant URL (slug optionnel)</label>
+            <input id="nt-slug" type="text" class="input input-mono" placeholder="toiture-express-mtl">
+          </div>
+          <div class="field">
+            <label for="nt-industry" data-i18n="nt_industry">Industrie (modèle préchargé) *</label>
+            <select id="nt-industry" class="select" required></select>
+          </div>
+          <div class="field">
+            <label for="nt-lang" data-i18n="nt_lang">Langue par défaut</label>
+            <select id="nt-lang" class="select">
+              <option value="fr">Français (FR)</option>
+              <option value="en">English (EN)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="nt-phone" data-i18n="lbl_phone">Téléphone</label>
+            <input id="nt-phone" type="text" class="input" placeholder="(514) 555-0199">
+          </div>
+          <div class="field">
+            <label for="nt-email" data-i18n="lbl_email">Courriel</label>
+            <input id="nt-email" type="email" class="input" placeholder="info@entreprise.ca">
+          </div>
+          <div class="field">
+            <label for="nt-website" data-i18n="lbl_website">Site web</label>
+            <input id="nt-website" type="url" class="input" placeholder="https://entreprise.ca">
+          </div>
+          <div class="field">
+            <label for="nt-booking" data-i18n="lbl_booking">Lien de réservation</label>
+            <input id="nt-booking" type="url" class="input" placeholder="https://cal.com/entreprise">
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
+          <button type="button" id="cancel-new-tenant-btn" class="btn btn-outline" data-i18n="cancel_btn">Annuler</button>
+          <button type="submit" class="btn btn-primary" data-i18n="create_btn">Créer le client</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LEAD DETAIL DRAWER -->
+  <div id="lead-drawer-overlay" class="overlay hidden">
+    <div class="drawer">
+      <div class="modal-head">
+        <div>
+          <h3 id="drawer-lead-name">Détail du lead</h3>
+          <span id="drawer-lead-meta" style="font-size:0.8rem;color:var(--ink-soft);"></span>
+        </div>
+        <button type="button" id="close-drawer-btn" class="btn btn-outline btn-sm">✕</button>
+      </div>
+      <div id="drawer-body"></div>
+    </div>
+  </div>
+
+  <!-- MESSAGE PREVIEW MODAL -->
+  <div id="preview-modal-overlay" class="overlay overlay-center hidden">
+    <div class="modal" style="max-width:680px;">
+      <div class="modal-head">
+        <h3 id="preview-modal-title">Aperçu du message</h3>
+        <button type="button" id="close-preview-modal-btn" class="btn btn-outline btn-sm">✕</button>
+      </div>
+      <div id="preview-modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+</body>
+</html>

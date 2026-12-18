@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DevisMTL</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: #0f172a;
+      background: transparent;
+      overflow-x: hidden;
+    }
+    body.is-standalone {
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+      min-height: 100vh;
+      padding: 28px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .embed-shell {
+      width: 100%;
+    }
+    body.is-standalone .embed-shell {
+      max-width: 600px;
+    }
+    .embed-error {
+      padding: 28px 20px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      text-align: center;
+      font-size: 14px;
+      color: #475569;
+    }
+    .embed-error strong {
+      display: block;
+      font-size: 16px;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <main class="embed-shell">
+    <div id="embed-root"></div>
+  </main>
+
+  <script src="/widget.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var pathname = window.location.pathname || '';
+      var isStandalone = /^\/q\//i.test(pathname);
+      if (isStandalone) {
+        document.body.classList.add('is-standalone');
+      }
+
+      var params = new URLSearchParams(window.location.search);
+      var langParam = params.get('lang');
+      var lang = langParam === 'en' ? 'en' : (langParam === 'fr' ? 'fr' : undefined);
+      if (lang) {
+        document.documentElement.lang = lang;
+      }
+
+      var pathMatch = pathname.match(/\/(?:embed|q)\/([^/?#]+)/i);
+      var slug = pathMatch ? decodeURIComponent(pathMatch[1]) : (params.get('tenant') || '');
+      var rootEl = document.getElementById('embed-root');
+
+      if (!slug) {
+        rootEl.innerHTML =
+          '<div class="embed-error">' +
+          '<strong>DevisMTL</strong>' +
+          '<span>Aucun identifiant d’entreprise spécifié dans l’URL. / No business slug specified in URL.</span>' +
+          '</div>';
+        return;
+      }
+
+      var lastHeight = -1;
+      var rafId = null;
+
+      function postHeight() {
+        rafId = null;
+        var measured = Math.ceil(rootEl.getBoundingClientRect().height || document.body.scrollHeight || 0);
+        if (measured > 0 && measured !== lastHeight) {
+          lastHeight = measured;
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(
+              { type: 'devis-mtl:resize', height: measured, tenant: slug },
+              '*'
+            );
+          }
+        }
+      }
+
+      function scheduleResize() {
+        if (rafId !== null) return;
+        rafId = window.requestAnimationFrame(postHeight);
+      }
+
+      if (typeof ResizeObserver === 'function') {
+        var ro = new ResizeObserver(scheduleResize);
+        ro.observe(rootEl);
+        ro.observe(document.body);
+      } else {
+        window.addEventListener('resize', scheduleResize);
+      }
+
+      if (window.DevisMTL && typeof window.DevisMTL.mount === 'function') {
+        var brandingOverride = {};
+        if (params.get('theme')) brandingOverride.theme = params.get('theme');
+        if (params.get('color')) {
+          brandingOverride.primary_color = params.get('color');
+          brandingOverride.accent_color = params.get('color');
+        }
+        if (params.get('radius')) brandingOverride.radius = params.get('radius');
+        if (params.get('reveal')) brandingOverride.reveal_mode = params.get('reveal');
+        if (params.get('hide_branding') === '1') brandingOverride.hide_branding = true;
+        window.DevisMTL.mount(rootEl, {
+          tenant: slug,
+          mode: 'inline',
+          lang: lang,
+          configOverride: Object.keys(brandingOverride).length ? { branding: brandingOverride } : null
+        });
+        scheduleResize();
+      } else {
+        rootEl.innerHTML =
+          '<div class="embed-error">' +
+          '<strong>DevisMTL</strong>' +
+          '<span>Impossible de charger le module. / Unable to load widget script.</span>' +
+          '</div>';
+      }
+    })();
+  </script>
+</body>
+</html>
