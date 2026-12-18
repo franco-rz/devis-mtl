@@ -8,9 +8,6 @@
   <p>
     <img src="https://img.shields.io/badge/Python-3.12%20Stdlib-0f766e?style=flat-square" alt="Python 3.12 Stdlib" />
     <img src="https://img.shields.io/badge/Dependencies-Zero%20External-1d4ed8?style=flat-square" alt="Zero Dependencies" />
-    <img src="https://img.shields.io/badge/Compliance-Bill%2096%20%7C%20Law%2025%20%7C%20CASL-059669?style=flat-square" alt="Compliance" />
-    <img src="https://img.shields.io/badge/Taxes-TPS%205%25%20%2B%20TVQ%209.975%25-0f172a?style=flat-square" alt="Quebec Taxes" />
-    <img src="https://img.shields.io/badge/Tests-30%2F30%20Passing-16a34a?style=flat-square" alt="Tests" />
   </p>
 </div>
 
