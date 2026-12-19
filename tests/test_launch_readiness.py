@@ -321,6 +321,11 @@ class TestPublicDemoMode(_LiveServerCase):
         status_del, _, _ = self._req("DELETE", "/api/admin/tenants/1/leads/1")
         self.assertEqual(status_del, 403)
 
+    def test_widget_config_flags_public_demo(self) -> None:
+        status, _, raw = self._req("GET", "/api/public/tenants/menage-montreal/config")
+        self.assertEqual(status, 200)
+        self.assertIs(json.loads(raw)["public_demo"], True)
+
     def test_no_real_sends_or_payments(self) -> None:
         with mock.patch.dict(
             os.environ,

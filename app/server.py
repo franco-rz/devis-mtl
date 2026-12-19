@@ -916,6 +916,8 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
             "zones": tenant["zones"],
             "tiers": tenant["tiers"],
             "tax": tenant["tax"],
+            # Lets the widget warn visitors that a public demo shares what they type.
+            "public_demo": config.is_public_demo(),
         }
         self._send_json(200, public_cfg, path)
 
