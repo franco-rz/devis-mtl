@@ -63,7 +63,7 @@ QUOTE_LAYOUT = [
 MAX_ADDONS = 1
 # Number fields: every value when the range is small, otherwise this many
 # evenly spread values (always including min, default and max).
-MAX_NUMBER_VALUES = 4
+MAX_NUMBER_VALUES = 5
 
 
 def _number_values(field: dict[str, Any]) -> list[int | float]:

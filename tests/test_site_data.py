@@ -78,5 +78,36 @@ class TestSiteData(unittest.TestCase):
                 self.assertIn(default_key, stored, "the playground's initial selection must be pre-computed")
 
 
+    def test_every_choice_the_playground_offers_is_precomputed(self) -> None:
+        """Any combination a visitor can pick (within max_addons) has a stored quote."""
+        from itertools import combinations, product
+
+        served = [p["code"] for p in self.index["postal_codes"] if p["serviced"]]
+        for preset in self.index["presets"]:
+            for svc in preset["services"]:
+                stored = self.files[preset["id"]][svc["id"]]
+                choices = [
+                    [o["value"] for o in f["options"]] if f["type"] == "select" else f["values"] for f in svc["fields"]
+                ]
+                addon_ids = [a["id"] for a in svc["addons"]]
+                addon_sets = [c for n in range(self.index["max_addons"] + 1) for c in combinations(addon_ids, n)]
+                expected = {
+                    build_site_data.quote_key(list(v), a, code)
+                    for v in product(*choices)
+                    for a in addon_sets
+                    for code in served
+                }
+                with self.subTest(service=svc["id"]):
+                    self.assertEqual(set(stored), expected)
+
+    def test_small_number_ranges_list_every_value(self) -> None:
+        field = {"type": "number", "min": 1, "max": 5, "step": 1, "default": 1}
+        self.assertEqual(build_site_data._number_values(field), [1, 2, 3, 4, 5])
+        wide = build_site_data._number_values({"type": "number", "min": 0, "max": 100, "step": 10, "default": 20})
+        self.assertEqual((wide[0], wide[-1]), (0, 100))
+        self.assertIn(20, wide)
+        self.assertLessEqual(len(wide), build_site_data.MAX_NUMBER_VALUES)
+
+
 if __name__ == "__main__":
     unittest.main()
