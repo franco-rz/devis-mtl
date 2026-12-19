@@ -5,6 +5,9 @@
     <strong>Instant quotes for Quebec service businesses.</strong><br/>
     <em>Des devis instantanés pour les entrepreneurs du Québec.</em>
   </p>
+  <p>
+    <a href="https://franco-rz.github.io/devis-mtl/"><strong>🌐 Site web et démo / Website and demo</strong></a>
+  </p>
 </div>
 
 ---

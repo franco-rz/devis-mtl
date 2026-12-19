@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="fr-CA" data-lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>DevisMTL · Devis instantanés pour les entrepreneurs du Québec</title>
+  <meta name="description" content="DevisMTL affiche un vrai prix, taxes TPS et TVQ incluses, directement sur le site web des entrepreneurs du Québec. Instant quotes with GST and QST for Quebec contractors.">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/config.js" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="js/playground.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main"><span data-l="fr" lang="fr-CA">Aller au contenu</span><span data-l="en" lang="en-CA">Skip to content</span></a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">
+        <img src="assets/logo.png" alt="" width="36" height="36">
+        <span>DevisMTL</span>
+      </a>
+      <nav class="site-nav" aria-label="Navigation principale / Main navigation">
+        <ul>
+          <li><a href="#comment"><span data-l="fr" lang="fr-CA">Comment ça marche</span><span data-l="en" lang="en-CA">How it works</span></a></li>
+          <li><a href="#essayez"><span data-l="fr" lang="fr-CA">Essayez-le</span><span data-l="en" lang="en-CA">Try it</span></a></li>
+          <li><a href="#videos"><span data-l="fr" lang="fr-CA">Vidéos</span><span data-l="en" lang="en-CA">Videos</span></a></li>
+          <li><a href="#installer"><span data-l="fr" lang="fr-CA">L'installer</span><span data-l="en" lang="en-CA">Run it</span></a></li>
+        </ul>
+      </nav>
+      <div class="lang-toggle" role="group" aria-label="Langue / Language">
+        <button type="button" data-set-lang="fr" lang="fr-CA" aria-pressed="true">FR</button>
+        <button type="button" data-set-lang="en" lang="en-CA" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- Hero -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <div class="hero-text">
+          <p class="eyebrow"><span data-l="fr" lang="fr-CA">Pour les entrepreneurs de Montréal et du Québec</span><span data-l="en" lang="en-CA">For Montreal and Quebec contractors</span></p>
+          <h1 id="hero-title">
+            <span data-l="fr" lang="fr-CA">Vos clients voient un vrai prix, taxes incluses, directement sur votre site web, et vous recevez la demande avec des relances automatiques.</span>
+            <span data-l="en" lang="en-CA">Your customers see a real price, taxes included, right on your website, and you get the lead with automatic follow-ups.</span>
+          </h1>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#essayez"><span data-l="fr" lang="fr-CA">Essayez-le maintenant</span><span data-l="en" lang="en-CA">Try it now</span></a>
+            <a class="btn btn-ghost" href="#videos"><span data-l="fr" lang="fr-CA">Voir la vidéo</span><span data-l="en" lang="en-CA">Watch the video</span></a>
+            <a class="btn btn-ghost" id="live-demo-btn" href="#" hidden><span data-l="fr" lang="fr-CA">Démo en ligne</span><span data-l="en" lang="en-CA">Live demo</span></a>
+            <span class="btn btn-disabled" id="live-demo-soon" aria-disabled="true"><span data-l="fr" lang="fr-CA">Démo en ligne : bientôt</span><span data-l="en" lang="en-CA">Live demo: coming soon</span></span>
+          </div>
+        </div>
+        <figure class="hero-shot">
+          <img src="assets/preview-landing.webp" width="1280" height="860" loading="eager"
+               alt="Page d'accueil DevisMTL avec le calculateur de devis ouvert"
+               data-alt-fr="Page d'accueil DevisMTL avec le calculateur de devis ouvert"
+               data-alt-en="DevisMTL home page with the quote calculator open">
+        </figure>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section class="section" id="comment" aria-labelledby="comment-title">
+      <div class="wrap">
+        <h2 id="comment-title"><span data-l="fr" lang="fr-CA">Comment ça marche</span><span data-l="en" lang="en-CA">How it works</span></h2>
+        <p class="lead"><span data-l="fr" lang="fr-CA">La plupart des entreprises locales ont encore un formulaire « Contactez-nous » et répondent un jour ou deux plus tard. Souvent, le client a déjà engagé quelqu'un d'autre. Avec DevisMTL, il a sa réponse tout de suite.</span><span data-l="en" lang="en-CA">Most local businesses still use a "Contact us" form and answer a day or two later. By then, the customer has often hired someone else. DevisMTL gives them their answer straight away.</span></p>
+        <ol class="steps">
+          <li>
+            <h3><span data-l="fr" lang="fr-CA">Le client ouvre le bouton de devis</span><span data-l="en" lang="en-CA">The homeowner opens the quote button</span></h3>
+            <p><span data-l="fr" lang="fr-CA">Sur le site web de l'entrepreneur. Ça fonctionne en français et en anglais.</span><span data-l="en" lang="en-CA">On the contractor's website. It works in French and English.</span></p>
+          </li>
+          <li>
+            <h3><span data-l="fr" lang="fr-CA">Il choisit un service</span><span data-l="en" lang="en-CA">They pick a service</span></h3>
+            <p><span data-l="fr" lang="fr-CA">Comme un grand ménage ou un petit déménagement, puis répond à quelques questions rapides. Il peut ajouter des photos s'il le veut.</span><span data-l="en" lang="en-CA">Like a deep clean or a small move, and answer a few quick questions about the job. They can add photos if they want.</span></p>
+          </li>
+          <li>
+            <h3><span data-l="fr" lang="fr-CA">Il entre son code postal</span><span data-l="en" lang="en-CA">They enter their postal code</span></h3>
+            <p><span data-l="fr" lang="fr-CA">DevisMTL connaît les quartiers du Grand Montréal et les régions du Québec, et ajuste le prix selon le déplacement.</span><span data-l="en" lang="en-CA">DevisMTL knows the Montreal-area neighbourhoods and Quebec regions and adjusts the price for travel.</span></p>
+          </li>
+          <li>
+            <h3><span data-l="fr" lang="fr-CA">Il voit un devis instantané</span><span data-l="en" lang="en-CA">They see an instant quote</span></h3>
+            <p><span data-l="fr" lang="fr-CA">Avec la TPS et la TVQ déjà calculées, souvent avec des options Bon / Mieux / Meilleur.</span><span data-l="en" lang="en-CA">With GST and QST already worked out, often with Good / Better / Best options to choose from.</span></p>
+          </li>
+          <li>
+            <h3><span data-l="fr" lang="fr-CA">L'entrepreneur reçoit la demande</span><span data-l="en" lang="en-CA">The contractor gets the lead</span></h3>
+            <p><span data-l="fr" lang="fr-CA">Dans son tableau de bord, avec tous les détails du travail et un devis imprimable.</span><span data-l="en" lang="en-CA">In their dashboard, with all the job details and a printable quote.</span></p>
+          </li>
+          <li>
+            <h3><span data-l="fr" lang="fr-CA">Les relances partent toutes seules</span><span data-l="en" lang="en-CA">Follow-ups go out automatically</span></h3>
+            <p><span data-l="fr" lang="fr-CA">Par courriel ou texto. Elles s'arrêtent dès que le client réserve ou demande de ne plus être contacté.</span><span data-l="en" lang="en-CA">By email or text message. They stop as soon as the customer books or asks not to be contacted.</span></p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- What you get -->
+    <section class="section section-alt" id="avantages" aria-labelledby="avantages-title">
+      <div class="wrap">
+        <h2 id="avantages-title"><span data-l="fr" lang="fr-CA">Ce que vous obtenez</span><span data-l="en" lang="en-CA">What you get</span></h2>
+        <ul class="features">
+          <li><strong><span data-l="fr" lang="fr-CA">Un calculateur de devis sur votre site</span><span data-l="en" lang="en-CA">A quote calculator on your website</span></strong> <span data-l="fr" lang="fr-CA">qui s'agence à votre image et fonctionne sur cellulaire.</span><span data-l="en" lang="en-CA">that matches your look and works on phones.</span></li>
+          <li><strong><span data-l="fr" lang="fr-CA">Vos prix, vos règles</span><span data-l="en" lang="en-CA">Prices you control</span></strong><span data-l="fr" lang="fr-CA">&nbsp;: vos services, vos tarifs, vos extras.</span><span data-l="en" lang="en-CA">: your services, your rates, your extras.</span></li>
+          <li><strong><span data-l="fr" lang="fr-CA">Les taxes du Québec faites pour vous</span><span data-l="en" lang="en-CA">Quebec taxes done for you</span></strong><span data-l="fr" lang="fr-CA">&nbsp;: TPS et TVQ affichées clairement sur chaque devis.</span><span data-l="en" lang="en-CA">: GST and QST shown clearly on every quote.</span></li>
+          <li><strong><span data-l="fr" lang="fr-CA">Prix de déplacement selon le code postal</span><span data-l="en" lang="en-CA">Travel pricing by postal code</span></strong> <span data-l="fr" lang="fr-CA">à Montréal, Laval, sur la Rive-Nord et la Rive-Sud, à Québec et ailleurs.</span><span data-l="en" lang="en-CA">across Montreal, Laval, the North and South Shores, Quebec City and more.</span></li>
+          <li><strong><span data-l="fr" lang="fr-CA">En français d'abord</span><span data-l="en" lang="en-CA">French first</span></strong><span data-l="fr" lang="fr-CA">, en anglais en un clic.</span><span data-l="en" lang="en-CA">, English in one click.</span></li>
+          <li><strong><span data-l="fr" lang="fr-CA">Photos du client et devis imprimable</span><span data-l="en" lang="en-CA">Customer photos and a printable quote</span></strong> <span data-l="fr" lang="fr-CA">avec votre numéro de licence RBQ.</span><span data-l="en" lang="en-CA">with your RBQ licence number.</span></li>
+          <li><strong><span data-l="fr" lang="fr-CA">Relances automatiques</span><span data-l="en" lang="en-CA">Automatic follow-ups</span></strong> <span data-l="fr" lang="fr-CA">par courriel et texto, pour qu'aucune demande ne soit oubliée.</span><span data-l="en" lang="en-CA">by email and text, so no lead is forgotten.</span></li>
+          <li><strong><span data-l="fr" lang="fr-CA">Un tableau de bord simple</span><span data-l="en" lang="en-CA">A simple dashboard</span></strong> <span data-l="fr" lang="fr-CA">pour voir vos demandes, changer leur statut et les exporter dans un tableur.</span><span data-l="en" lang="en-CA">to see your leads, update their status and export them to a spreadsheet.</span></li>
+          <li><strong><span data-l="fr" lang="fr-CA">Un lien et un code QR</span><span data-l="en" lang="en-CA">A link and QR code</span></strong> <span data-l="fr" lang="fr-CA">pour votre camion, vos accroche-portes ou vos factures.</span><span data-l="en" lang="en-CA">to put on your truck, door hangers or invoices.</span></li>
+          <li><strong><span data-l="fr" lang="fr-CA">Vie privée intégrée</span><span data-l="en" lang="en-CA">Privacy built in</span></strong><span data-l="fr" lang="fr-CA">&nbsp;: consentement clair et désabonnement en un clic, pour vous aider à respecter la Loi 25 et la loi canadienne anti-pourriel (LCAP).</span><span data-l="en" lang="en-CA">: customers give clear consent and can unsubscribe in one click, to help you meet Quebec's Law 25 and Canada's anti-spam law (CASL).</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Try it -->
+    <section class="section" id="essayez" aria-labelledby="essayez-title">
+      <div class="wrap">
+        <h2 id="essayez-title"><span data-l="fr" lang="fr-CA">Essayez-le</span><span data-l="en" lang="en-CA">Try it</span></h2>
+        <p class="engine-badge" role="note">
+          <span data-l="fr" lang="fr-CA">Prix calculés par le vrai moteur DevisMTL. Lancez-le vous-même pour le widget complet.</span>
+          <span data-l="en" lang="en-CA">Prices computed by the real DevisMTL engine. Run it yourself for the full widget.</span>
+        </p>
+        <p class="muted"><span data-l="fr" lang="fr-CA">Les prix de démonstration viennent des modèles d'exemple inclus dans DevisMTL. Chaque entrepreneur règle ses propres tarifs.</span><span data-l="en" lang="en-CA">Demo prices come from the sample templates that ship with DevisMTL. Every contractor sets their own rates.</span></p>
+
+        <div class="playground" id="playground">
+          <form class="pg-form" id="pg-form" novalidate>
+            <div class="pg-group">
+              <label for="pg-trade"><span data-l="fr" lang="fr-CA">Métier</span><span data-l="en" lang="en-CA">Trade</span></label>
+              <select id="pg-trade" name="trade"></select>
+            </div>
+            <div class="pg-group">
+              <label for="pg-service"><span data-l="fr" lang="fr-CA">Service</span><span data-l="en" lang="en-CA">Service</span></label>
+              <select id="pg-service" name="service"></select>
+            </div>
+            <div id="pg-fields"></div>
+            <fieldset class="pg-group" id="pg-addons-box">
+              <legend><span data-l="fr" lang="fr-CA">Extras</span><span data-l="en" lang="en-CA">Extras</span></legend>
+              <div id="pg-addons"></div>
+            </fieldset>
+            <div class="pg-group">
+              <label for="pg-postal"><span data-l="fr" lang="fr-CA">Code postal</span><span data-l="en" lang="en-CA">Postal code</span></label>
+              <select id="pg-postal" name="postal"></select>
+            </div>
+          </form>
+
+          <div class="pg-result" id="pg-result" aria-live="polite" aria-atomic="true">
+            <p class="muted" id="pg-loading"><span data-l="fr" lang="fr-CA">Chargement des prix…</span><span data-l="en" lang="en-CA">Loading prices…</span></p>
+          </div>
+        </div>
+        <noscript><p class="notice"><span data-l="fr" lang="fr-CA">Le simulateur a besoin de JavaScript.</span><span data-l="en" lang="en-CA">The playground needs JavaScript.</span></p></noscript>
+      </div>
+    </section>
+
+    <!-- Videos & screenshots -->
+    <section class="section section-alt" id="videos" aria-labelledby="videos-title">
+      <div class="wrap">
+        <h2 id="videos-title"><span data-l="fr" lang="fr-CA">Vidéos et captures d'écran</span><span data-l="en" lang="en-CA">Videos and screenshots</span></h2>
+        <div class="media-grid">
+          <figure>
+            <video controls preload="none" playsinline width="1920" height="1080" poster="assets/demo-widget-flow.jpg" aria-describedby="vid1-cap">
+              <source src="assets/demo-widget-flow.mp4" type="video/mp4">
+            </video>
+            <figcaption id="vid1-cap"><span data-l="fr" lang="fr-CA">Côté client : un propriétaire obtient un devis avec taxes en moins d'une minute (38 s, sans son).</span><span data-l="en" lang="en-CA">The customer side: a homeowner gets a quote with taxes in under a minute (38 s, no sound).</span> <a href="assets/demo-widget-flow.mp4"><span data-l="fr" lang="fr-CA">Télécharger le MP4</span><span data-l="en" lang="en-CA">Download the MP4</span></a></figcaption>
+          </figure>
+          <figure>
+            <video controls preload="none" playsinline width="1920" height="1080" poster="assets/demo-admin-crm.jpg" aria-describedby="vid2-cap">
+              <source src="assets/demo-admin-crm.mp4" type="video/mp4">
+            </video>
+            <figcaption id="vid2-cap"><span data-l="fr" lang="fr-CA">Côté entrepreneur : demandes, relances et résultats dans un seul tableau de bord (45 s, sans son).</span><span data-l="en" lang="en-CA">The contractor side: leads, follow-ups and results in one dashboard (45 s, no sound).</span> <a href="assets/demo-admin-crm.mp4"><span data-l="fr" lang="fr-CA">Télécharger le MP4</span><span data-l="en" lang="en-CA">Download the MP4</span></a></figcaption>
+          </figure>
+        </div>
+        <div class="shot-grid">
+          <figure>
+            <a href="assets/preview-simulator.webp"><img src="assets/preview-simulator.webp" width="1280" height="860" loading="lazy"
+              alt="Le simulateur : choisir un métier et voir le widget comme sur un vrai site"
+              data-alt-fr="Le simulateur : choisir un métier et voir le widget comme sur un vrai site"
+              data-alt-en="The simulator: pick a trade and preview the widget on a realistic website"></a>
+            <figcaption><span data-l="fr" lang="fr-CA">Le simulateur</span><span data-l="en" lang="en-CA">The simulator</span></figcaption>
+          </figure>
+          <figure>
+            <a href="assets/preview-admin.webp"><img src="assets/preview-admin.webp" width="1280" height="860" loading="lazy"
+              alt="Le tableau de bord de l'entrepreneur avec ses demandes"
+              data-alt-fr="Le tableau de bord de l'entrepreneur avec ses demandes"
+              data-alt-en="The contractor dashboard with its leads"></a>
+            <figcaption><span data-l="fr" lang="fr-CA">Le tableau de bord</span><span data-l="en" lang="en-CA">The dashboard</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Run it yourself -->
+    <section class="section" id="installer" aria-labelledby="installer-title">
+      <div class="wrap narrow">
+        <h2 id="installer-title"><span data-l="fr" lang="fr-CA">Lancez-le vous-même</span><span data-l="en" lang="en-CA">Run it yourself</span></h2>
+        <p><span data-l="fr" lang="fr-CA">Il vous faut seulement Python 3.12 ou plus récent. Rien d'autre à installer.</span><span data-l="en" lang="en-CA">You only need Python 3.12 or newer. There's nothing else to install.</span></p>
+        <pre class="code" tabindex="0"><code>git clone https://github.com/franco-rz/devis-mtl.git
+cd devis-mtl
+python3 run.py</code></pre>
+        <p><span data-l="fr" lang="fr-CA">Ouvrez ensuite <strong>http://127.0.0.1:8080</strong> dans votre navigateur. L'application démarre en <strong>mode démo</strong> avec quelques entreprises montréalaises fictives. Courriels, textos et paiements sont simulés : aucun compte ni clé requis.</span><span data-l="en" lang="en-CA">Then open <strong>http://127.0.0.1:8080</strong> in your browser. It starts in <strong>demo mode</strong> with a few sample Montreal businesses. Emails, texts and payments are simulated, so you don't need any accounts or keys.</span></p>
+        <ul class="link-list">
+          <li><a href="https://github.com/franco-rz/devis-mtl"><span data-l="fr" lang="fr-CA">Le code sur GitHub</span><span data-l="en" lang="en-CA">The code on GitHub</span></a></li>
+          <li><a href="https://github.com/franco-rz/devis-mtl/blob/main/docs/TECHNICAL.md"><span data-l="fr" lang="fr-CA">Guide technique (installation, API, sécurité)</span><span data-l="en" lang="en-CA">Technical guide (setup, API, security)</span></a></li>
+          <li><a href="https://github.com/franco-rz/devis-mtl#readme"><span data-l="fr" lang="fr-CA">Le README</span><span data-l="en" lang="en-CA">The README</span></a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>DevisMTL · <span data-l="fr" lang="fr-CA">Licence :</span><span data-l="en" lang="en-CA">License:</span> <a href="https://github.com/franco-rz/devis-mtl/blob/main/LICENSE">MIT</a></p>
+      <p><a href="https://github.com/franco-rz/devis-mtl">GitHub</a> · <a href="https://github.com/franco-rz/devis-mtl/blob/main/docs/TECHNICAL.md"><span data-l="fr" lang="fr-CA">Guide technique</span><span data-l="en" lang="en-CA">Technical guide</span></a></p>
+    </div>
+  </footer>
+</body>
+</html>
