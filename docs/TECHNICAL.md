@@ -19,6 +19,7 @@ This page is for developers and anyone deploying DevisMTL. For the plain-languag
 - [Running tests](#running-tests)
 - [Screenshots](#screenshots)
 - [Logo](#logo)
+- [Product website](#product-website)
 
 ## Feature Details
 
@@ -134,7 +135,9 @@ app/
   billing.py           Plans, promos, tax math, Stripe checkout + webhook signature verification
   security.py          PBKDF2, tokens, rate limiter, HMAC, SSRF-safe URL validation, CSV/HTML sanitizing
   static/              HTML/CSS/JS UI (landing, admin, checkout, simulator, widget.js, embed, order, quote-pdf, optout, logo.png)
-tests/                 unittest suites (pricing, security/follow-ups, API integration, audit regressions)
+scripts/build_site_data.py  Pre-computes the website playground's quotes with the real engine
+site/                  Static product website (GitHub Pages); site/data/ is generated
+tests/                 unittest suites (pricing, security/follow-ups, API integration, audit regressions, site data/assets)
 marketing/assets/      Logo, demo videos (MP4) + posters, UI previews
 Dockerfile, render.yaml, .env.example
 ```
@@ -195,7 +198,7 @@ python3 -m unittest discover -s tests -v
 python3 -m compileall app tests
 ```
 
-All test suites live in [`tests/`](../tests/) (`test_montreal_pricing.py`, `test_security_followups.py`, `test_api_integration.py`, `test_audit_fixes.py`).
+All test suites live in [`tests/`](../tests/) (`test_montreal_pricing.py`, `test_security_followups.py`, `test_api_integration.py`, `test_audit_fixes.py`, `test_site_data.py`, `test_site_assets.py`).
 
 ## Screenshots
 
@@ -210,6 +213,19 @@ Demo videos were recorded from the real running app (1920×1080, 30 fps, H.264 C
 ## Logo
 
 The logo is [`marketing/assets/logo.png`](../marketing/assets/logo.png), shown at the top of the README. The app serves a copy from [`app/static/logo.png`](../app/static/logo.png) for the landing page, admin dashboard and quote/order pages. Other marketing creatives live in [`marketing/assets/`](../marketing/assets/).
+
+## Product website
+
+The French-first bilingual product website lives in [`site/`](../site/) and is published to <https://franco-rz.github.io/devis-mtl/> by [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) on every push to `main` that touches `site/`, `app/`, `marketing/assets/` or the generator. It is plain HTML/CSS/JS with a strict Content-Security-Policy (no inline scripts, no third-party requests).
+
+The "Try it" playground never computes prices in the browser. [`scripts/build_site_data.py`](../scripts/build_site_data.py) runs `app.pricing.calculate_quote` for every demo preset and service over a sample of options (select fields in full, number fields up to 5 values, no add-on or one add-on) and six sample postal codes, and writes `site/data/`. After changing the engine or presets, regenerate and commit:
+
+```bash
+python3 scripts/build_site_data.py          # rewrite site/data/
+python3 scripts/build_site_data.py --check  # exit 1 if site/data/ is stale (the deploy runs this)
+```
+
+Set `LIVE_DEMO_URL` in [`site/js/config.js`](../site/js/config.js) to an `https://` address to show a "Live demo" button. The demo videos and their posters in `site/assets/` are symlinks into `marketing/assets/`; the Pages upload follows them, and the deploy fails if any is dangling.
 
 ## License
 
