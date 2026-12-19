@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import smtplib
+import ssl
 import threading
 from typing import Any
 import urllib.parse
@@ -311,8 +312,10 @@ def _send_email_smtp(recipient: str, subject: str, body: str, smtp_host: str) ->
     msg["Subject"] = subject
     msg.set_content(body)
 
+    # Verify the server certificate and hostname; smtplib's default context does not.
+    tls_context = ssl.create_default_context()
     if smtp_port == 465:
-        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=10) as server:
+        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=10, context=tls_context) as server:
             if smtp_user and smtp_pass:
                 server.login(smtp_user, smtp_pass)
             server.send_message(msg)
@@ -321,7 +324,7 @@ def _send_email_smtp(recipient: str, subject: str, body: str, smtp_host: str) ->
     with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
         server.ehlo()
         # Fail closed: never send credentials or personal data over plaintext SMTP.
-        server.starttls()
+        server.starttls(context=tls_context)
         server.ehlo()
         if smtp_user and smtp_pass:
             server.login(smtp_user, smtp_pass)

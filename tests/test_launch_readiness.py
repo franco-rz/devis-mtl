@@ -430,6 +430,31 @@ class TestSmsAndEmailGuards(unittest.TestCase):
         smtp.send_message.assert_not_called()
 
 
+    def test_smtp_tls_verifies_server_certificate(self) -> None:
+        import ssl
+
+        smtp = mock.MagicMock()
+        smtp.__enter__.return_value = smtp
+        with mock.patch("smtplib.SMTP", return_value=smtp), mock.patch.dict(
+            os.environ, {"SMTP_PORT": "587", "SMTP_USER": "u", "SMTP_PASS": "p"}
+        ):
+            _send_email_smtp("a@b.ca", "s", "b", "smtp.example.ca")
+        ctx = smtp.starttls.call_args.kwargs.get("context")
+        self.assertIsInstance(ctx, ssl.SSLContext)
+        self.assertEqual(ctx.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(ctx.check_hostname)
+
+        smtp_ssl = mock.MagicMock()
+        smtp_ssl.__enter__.return_value = smtp_ssl
+        with mock.patch("smtplib.SMTP_SSL", return_value=smtp_ssl) as ctor, mock.patch.dict(
+            os.environ, {"SMTP_PORT": "465", "SMTP_USER": "u", "SMTP_PASS": "p"}
+        ):
+            _send_email_smtp("a@b.ca", "s", "b", "smtp.example.ca")
+        ctx = ctor.call_args.kwargs.get("context")
+        self.assertIsInstance(ctx, ssl.SSLContext)
+        self.assertEqual(ctx.verify_mode, ssl.CERT_REQUIRED)
+
+
 class TestSqliteBackup(unittest.TestCase):
     def test_backup_is_consistent_and_pruned(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, CLEAN_DEMO_ENV):
