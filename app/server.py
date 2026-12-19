@@ -44,6 +44,7 @@ from app.db import (
     create_tenant,
     delete_lead,
     delete_session,
+    ensure_admin_user,
     ensure_unique_slug,
     get_billing_summary,
     get_connection,
@@ -111,6 +112,14 @@ _VALID_EVENT_TYPES = (
 _DATA_URL_RE = re.compile(
     r"^data:image/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$"
 )
+_HTML_CSP = (
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'"
+)
+_PUBLIC_DEMO_READONLY_MSG = (
+    "Démo publique : lecture seule. / Public demo: read-only."
+)
 _STORED_NAME_RE = re.compile(r"^[a-zA-Z0-9_-]+\.(jpg|png|webp)$")
 _EXT_TO_MIME = {
     "jpg": "image/jpeg",
@@ -148,6 +157,8 @@ class DevisMTLServer(ThreadingHTTPServer):
         rate_limiter: SlidingWindowRateLimiter | None = None,
         login_rate_limiter: SlidingWindowRateLimiter | None = None,
         checkout_rate_limiter: SlidingWindowRateLimiter | None = None,
+        public_rate_limiter: SlidingWindowRateLimiter | None = None,
+        recipient_rate_limiter: SlidingWindowRateLimiter | None = None,
     ) -> None:
         self.db_path = Path(db_path)
         self.static_dir = static_dir or config.STATIC_DIR
@@ -162,6 +173,15 @@ class DevisMTLServer(ThreadingHTTPServer):
         )
         self.checkout_rate_limiter = checkout_rate_limiter or SlidingWindowRateLimiter(
             max_requests=10, window_seconds=600
+        )
+        # Coarse per-IP cap on every public POST (postal checks, quotes, events, opt-outs).
+        self.public_rate_limiter = public_rate_limiter or SlidingWindowRateLimiter(
+            max_requests=120, window_seconds=60
+        )
+        # Per-recipient cap so one email/phone cannot be flooded with quotes (and SMS)
+        # from many IPs.
+        self.recipient_rate_limiter = recipient_rate_limiter or SlidingWindowRateLimiter(
+            max_requests=5, window_seconds=86_400
         )
         super().__init__(server_address, DevisMTLRequestHandler)
 
@@ -201,7 +221,17 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         configured = os.environ.get("DEVISMTL_BASE_URL", config.DEVISMTL_BASE_URL).strip().lower()
         return configured.startswith("https://")
 
-    def _send_security_and_cors_headers(self, path: str) -> None:
+    def _is_sensitive_route(self, path: str) -> bool:
+        """Responses that carry personal data or session state must never be cached."""
+        return (
+            self._is_admin_route(path)
+            or path.startswith(("/api/auth/", "/order/", "/quote/", "/optout/"))
+            or path.startswith(("/api/public/quotes/", "/api/public/optout/"))
+            or path == "/api/public/checkout"
+            or bool(re.fullmatch(r"/api/public/tenants/[^/]+/leads", path))
+        )
+
+    def _send_security_and_cors_headers(self, path: str, content_type: str = "") -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
@@ -214,14 +244,25 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, Accept")
 
+        if self._is_sensitive_route(path):
+            self.send_header("Cache-Control", "no-store")
+
         if self._is_admin_route(path) or path.startswith("/api/auth/"):
             self.send_header("X-Frame-Options", "DENY")
-            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+            frame_ancestors = "frame-ancestors 'none'"
         elif self._is_embed_route(path):
-            self.send_header("Content-Security-Policy", "frame-ancestors *")
+            frame_ancestors = "frame-ancestors *"
         else:
             self.send_header("X-Frame-Options", "SAMEORIGIN")
-            self.send_header("Content-Security-Policy", "frame-ancestors 'self'")
+            frame_ancestors = "frame-ancestors 'self'"
+        if content_type.startswith("text/html"):
+            # Pages use inline <script>/<style>, so 'unsafe-inline' stays until they are
+            # moved to external files; everything else is locked to same-origin.
+            self.send_header("Content-Security-Policy", f"{_HTML_CSP}; {frame_ancestors}")
+            if not self._is_embed_route(path):
+                self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        else:
+            self.send_header("Content-Security-Policy", frame_ancestors)
 
     def _send_bytes(
         self,
@@ -234,7 +275,7 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
-        self._send_security_and_cors_headers(path)
+        self._send_security_and_cors_headers(path, content_type)
         if extra_headers:
             for k, v in extra_headers:
                 self.send_header(k, v)
@@ -375,6 +416,13 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
             return None
         return user
 
+    def _allow_admin_write(self, path: str) -> bool:
+        """Public demo servers expose a known admin password, so admin writes are refused."""
+        if config.is_public_demo():
+            self._send_error_json(403, _PUBLIC_DEMO_READONLY_MSG, path)
+            return False
+        return True
+
     def _serve_static_file(
         self,
         rel_path: str,
@@ -467,6 +515,12 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
                 self._send_error_json(404, "simulator.html not found.", path)
             return
 
+        if path in ("/privacy", "/confidentialite", "/terms", "/conditions"):
+            page = "privacy.html" if path in ("/privacy", "/confidentialite") else "terms.html"
+            if not self._serve_static_file(page, path, "text/html; charset=utf-8"):
+                self._send_error_json(404, f"{page} not found.", path)
+            return
+
         if path == "/checkout":
             if not self._serve_static_file("checkout.html", path, "text/html; charset=utf-8"):
                 self._send_error_json(404, "checkout.html not found.", path)
@@ -510,10 +564,22 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
 
         # Public APIs
         if path == "/api/public/health":
+            try:
+                conn = get_connection(self.server.db_path)
+                try:
+                    conn.execute("SELECT 1 FROM users LIMIT 1").fetchall()
+                finally:
+                    conn.close()
+            except Exception:
+                logger.exception("Health check: database unavailable")
+                self._send_json(503, {"ok": False, "service": "DevisMTL", "db": "unavailable"}, path)
+                return
             self._send_json(
                 200,
                 {
                     "ok": True,
+                    "db": "ok",
+                    "public_demo": config.is_public_demo(),
                     "service": "DevisMTL",
                     "version": "1.1.0",
                     "demo_mode": config.is_demo_mode(),
@@ -593,6 +659,11 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
 
         # Public APIs
+        if path.startswith("/api/public/") and path != "/api/public/stripe-webhook":
+            if not self.server.public_rate_limiter.allow(self._get_client_ip()):
+                self._send_error_json(429, "Too many requests. Please slow down.", path)
+                return
+
         if path == "/api/public/postal-check":
             self._handle_global_postal_check(path)
             return
@@ -647,7 +718,7 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         if path.startswith("/api/admin/"):
             if not self._check_admin_origin(path):
                 return
-            if self._require_admin(path) is None:
+            if self._require_admin(path) is None or not self._allow_admin_write(path):
                 return
             self._dispatch_admin_post(path)
             return
@@ -662,7 +733,7 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         if path.startswith("/api/admin/"):
             if not self._check_admin_origin(path):
                 return
-            if self._require_admin(path) is None:
+            if self._require_admin(path) is None or not self._allow_admin_write(path):
                 return
             self._dispatch_admin_put(path)
             return
@@ -676,7 +747,7 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         if path.startswith("/api/admin/"):
             if not self._check_admin_origin(path):
                 return
-            if self._require_admin(path) is None:
+            if self._require_admin(path) is None or not self._allow_admin_write(path):
                 return
             self._dispatch_admin_patch(path)
             return
@@ -690,7 +761,7 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
         if path.startswith("/api/admin/"):
             if not self._check_admin_origin(path):
                 return
-            if self._require_admin(path) is None:
+            if self._require_admin(path) is None or not self._allow_admin_write(path):
                 return
             self._dispatch_admin_delete(path)
             return
@@ -845,6 +916,8 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
             "zones": tenant["zones"],
             "tiers": tenant["tiers"],
             "tax": tenant["tax"],
+            # Lets the widget warn visitors that a public demo shares what they type.
+            "public_demo": config.is_public_demo(),
         }
         self._send_json(200, public_cfg, path)
 
@@ -1439,9 +1512,30 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
                 path,
             )
             return
-        if "@" not in customer_email or "." not in customer_email.split("@", 1)[-1]:
+        if (
+            len(customer_email) > 254
+            or "@" not in customer_email
+            or "." not in customer_email.split("@", 1)[-1]
+        ):
             self._send_error_json(400, "Invalid customer_email format.", path)
             return
+        if len(customer_name) > 120 or len(customer_phone) > 40 or len(notes) > 2000:
+            self._send_error_json(400, "Input field exceeds maximum allowed length.", path)
+            return
+
+        recipient_keys = [f"email:{customer_email.lower()}"]
+        phone_digits = re.sub(r"\D", "", customer_phone)
+        if phone_digits:
+            recipient_keys.append(f"phone:{phone_digits[-10:]}")
+        for key in recipient_keys:
+            hashed = hash_ip(f"{slug}|{key}", self.server.secret_key)
+            if not self.server.recipient_rate_limiter.allow(hashed):
+                self._send_error_json(
+                    429,
+                    "Too many quote requests for this contact. Please try again tomorrow.",
+                    path,
+                )
+                return
 
         try:
             parsed_photos = self._parse_photos(body.get("photos"))
@@ -2401,7 +2495,13 @@ def create_app_server(
     resolved_db = Path(db_path if db_path is not None else config.DEVISMTL_DB)
 
     init_db(resolved_db)
-    if seed:
+    if seed and config.is_demo_mode():
         seed_demo_data(resolved_db)
+    else:
+        conn = get_connection(resolved_db)
+        try:
+            ensure_admin_user(conn)
+        finally:
+            conn.close()
 
     return DevisMTLServer((resolved_host, resolved_port), resolved_db)

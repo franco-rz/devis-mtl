@@ -1,3 +1,6 @@
+# PRODUCTION (real customers): paid "starter" plan + persistent disk for SQLite.
+# Startup fails closed if required secrets are missing or weak (see docs/TECHNICAL.md).
+# For a $0 public demo use render-demo.yaml instead.
 services:
   - type: web
     name: devismtl
@@ -16,6 +19,9 @@ services:
         generateValue: true
       - key: DEVISMTL_DEMO_MODE
         value: "false"
+      # Render's proxy connects from private addresses; trust it for X-Forwarded-For.
+      - key: DEVISMTL_TRUSTED_PROXIES
+        value: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
       - key: DEVISMTL_ADMIN_EMAIL
         sync: false
       - key: DEVISMTL_ADMIN_PASSWORD
