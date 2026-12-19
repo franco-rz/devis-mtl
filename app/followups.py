@@ -45,6 +45,22 @@ def _tenant_sms_quota_left(conn: Any, tenant_id: int) -> int:
     return max(0, SMS_DAILY_CAP_PER_TENANT - int(used))
 
 
+_OPTOUT_FOOTER = {
+    ("email", "fr"): "\n\n--\nSe désabonner : {url}",
+    ("email", "en"): "\n\n--\nUnsubscribe: {url}",
+    ("sms", "fr"): " Stop : {url}",
+    ("sms", "en"): " Stop: {url}",
+}
+
+
+def ensure_optout_link(body: str, channel: str, lang: str, optout_url: str) -> str:
+    """Append an unsubscribe link (CASL) when a customer template omits it."""
+    if not optout_url or optout_url in body:
+        return body
+    key = ("sms" if channel == "sms" else "email", "en" if lang == "en" else "fr")
+    return body.rstrip() + _OPTOUT_FOOTER[key].format(url=optout_url)
+
+
 _MERGE_TAG_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
 _ZONE_LABELS_FR = {
     "montreal_island": "Île de Montréal",
@@ -171,7 +187,9 @@ def schedule_lead_followups(
         subj_tpl = tpl.get(f"subject_{lang}") or tpl.get("subject_fr") or ""
         body_tpl = tpl.get(f"body_{lang}") or tpl.get("body_fr") or ""
         subject = render_template(subj_tpl, context)
-        body = render_template(body_tpl, context)
+        body = ensure_optout_link(
+            render_template(body_tpl, context), channel, lang, context["optout_url"]
+        )
         scheduled_for = (now + timedelta(minutes=delay_minutes)).isoformat()
 
         conn.execute(

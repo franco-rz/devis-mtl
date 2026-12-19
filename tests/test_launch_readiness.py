@@ -415,6 +415,33 @@ class TestSmsAndEmailGuards(unittest.TestCase):
             finally:
                 conn.close()
 
+    def test_custom_templates_always_carry_unsubscribe_link(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, CLEAN_DEMO_ENV):
+            db = Path(tmp) / "o.db"
+            seed_demo_data(db)
+            conn = get_connection(db)
+            try:
+                tenant = get_tenant_by_slug(conn, "menage-montreal")
+                tenant["config"]["followup_templates"] = [
+                    {"channel": "email", "delay_minutes": 0, "subject_fr": "S",
+                     "body_fr": "Bonjour {{customer_name}}"},
+                    {"channel": "sms", "delay_minutes": 0, "body_fr": "Rappel"},
+                    {"channel": "email", "delay_minutes": 5, "subject_fr": "S2",
+                     "body_fr": "Lien : {{optout_url}}"},
+                ]
+                conn.execute("PRAGMA foreign_keys=OFF")
+                conn.execute("DELETE FROM followups")
+                self._schedule(conn, tenant, "514-555-0100", 1)
+                rows = conn.execute(
+                    "SELECT channel, body FROM followups WHERE audience='customer'"
+                ).fetchall()
+                self.assertEqual(len(rows), 3)
+                for channel, body in rows:
+                    with self.subTest(channel=channel, body=body):
+                        self.assertEqual(body.count("https://x/optout/t"), 1)
+            finally:
+                conn.close()
+
     def test_smtp_refuses_plaintext_when_starttls_fails(self) -> None:
         import smtplib
 
