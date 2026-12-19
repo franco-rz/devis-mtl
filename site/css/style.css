@@ -41,7 +41,7 @@ html[data-lang="en"] [data-l="fr"] { display: none !important; }
 .skip-link:focus { top: 1rem; color: #fff; }
 
 /* Header */
-.site-header { position: sticky; top: 0; z-index: 50; background: rgba(255, 255, 255, .95); border-bottom: 1px solid var(--border); }
+.site-header { position: sticky; top: 0; z-index: 50; background: #fff; border-bottom: 1px solid var(--border); }
 .header-inner { display: flex; align-items: center; gap: 1.25rem; min-height: 64px; flex-wrap: wrap; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; font-weight: 800; color: var(--ink); text-decoration: none; font-size: 1.15rem; }
 .brand img { border-radius: 8px; }
