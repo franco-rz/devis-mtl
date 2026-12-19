@@ -7,8 +7,10 @@ on:
     branches: [main]
     paths:
       - "site/**"
-      - "marketing/assets/**" # site/assets/* are symlinks into this folder
+      - "marketing/assets/**" # the demo videos and posters in site/assets/ are symlinks into this folder
       - "scripts/build_site_data.py"
+      - "app/**" # the playground prices come from the real engine
+      - "tests/test_site_*.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -36,6 +38,16 @@ jobs:
 
       - name: Check the playground prices still match the real engine
         run: python3 scripts/build_site_data.py --check
+
+      - name: Check the site's assets and data
+        run: python3 -m unittest tests.test_site_assets tests.test_site_data
+
+      - name: Fail on dangling symlinks in site/
+        run: |
+          if find site -xtype l | grep .; then
+            echo "::error::Dangling symlinks in site/ (listed above)"
+            exit 1
+          fi
 
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
