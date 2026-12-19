@@ -92,6 +92,10 @@ For saved data and production settings, see the [technical guide](docs/TECHNICAL
 
 Setup, configuration, deployment, the API, the database and security details are in **[docs/TECHNICAL.md](docs/TECHNICAL.md)**.
 
+## Privacy and legal documents
+
+Draft privacy policy, contractor terms, service-provider agreement and other compliance templates (French first) are in **[docs/legal/](docs/legal/README.md)**. They are drafts awaiting review by a Quebec lawyer, not legal advice.
+
 ## License
 
 DevisMTL is open source under the [MIT License](LICENSE).

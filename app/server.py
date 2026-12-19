@@ -1507,6 +1507,7 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
                         "notes": notes,
                         "status": "new",
                         "consent_granted": True,
+                        # Cap length: this is client-supplied proof of the wording shown.
                         "consent_text": str(
                             body.get("consent_text")
                             or (
@@ -1514,7 +1515,7 @@ class DevisMTLRequestHandler(BaseHTTPRequestHandler):
                                 if lang == "fr"
                                 else "I agree to receive my estimate and follow-ups (Law 25 / CASL)."
                             )
-                        ),
+                        )[:2000],
                         "consent_ip_hash": hash_ip(client_ip, self.server.secret_key),
                     },
                 )
