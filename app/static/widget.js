@@ -58,6 +58,9 @@
       notesPlaceholder: 'Code d’accès, étage, stationnement, préférences...',
       defaultConsent: 'J’accepte de recevoir ma soumission et des suivis connexes conformément à la Loi 25 et à la LCAP. Désabonnement possible en tout temps.',
       consentRequired: 'Veuillez accepter le consentement Loi 25 / LCAP pour continuer.',
+      privacyLink: 'Politique de confidentialité',
+      termsLink: 'Conditions',
+      publicDemoNotice: 'Démo publique : n’entrez pas vos vraies coordonnées. Les demandes sont visibles par tous les visiteurs et effacées chaque heure.',
       nameRequired: 'Veuillez indiquer votre nom complet.',
       emailInvalid: 'Veuillez entrer une adresse courriel valide.',
       phoneRequired: 'Veuillez entrer un numéro de téléphone valide.',
@@ -153,6 +156,9 @@
       notesPlaceholder: 'Buzz code, floor, parking, preferences...',
       defaultConsent: 'I agree to receive my quote and related follow-ups in compliance with Law 25 and CASL. You can unsubscribe at any time.',
       consentRequired: 'Please accept the Law 25 / CASL consent checkbox to continue.',
+      privacyLink: 'Privacy policy',
+      termsLink: 'Terms',
+      publicDemoNotice: 'Public demo: do not enter your real contact details. Requests are visible to every visitor and erased every hour.',
       nameRequired: 'Please enter your full name.',
       emailInvalid: 'Please enter a valid email address.',
       phoneRequired: 'Please enter a valid phone number.',
@@ -1463,6 +1469,27 @@ button, input, select, textarea {
   font-size: 12px;
   color: var(--dmtl-text-muted);
   line-height: 1.45;
+}
+
+.dmtl-demo-notice {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.dmtl-legal-links {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--dmtl-text-muted);
+}
+.dmtl-legal-links a {
+  color: var(--dmtl-text-muted);
+  text-decoration: underline;
 }
 
 /* Honeypot offscreen */
@@ -2791,6 +2818,7 @@ button, input, select, textarea {
           <h3 class="dmtl-step-title">${escapeHtml(t.step4Title)}</h3>
           <p class="dmtl-step-subtitle">${escapeHtml(t.step4Subtitle)}</p>
           <div class="dmtl-privacy-strip">${escapeHtml(t.privacyNote)}</div>
+          ${cfg.public_demo ? `<div class="dmtl-demo-notice" role="note">${escapeHtml(t.publicDemoNotice)}</div>` : ''}
 
           <div class="dmtl-field-group">
             <label class="dmtl-label" style="margin-bottom:6px">${escapeHtml(t.nameLabel)} *</label>
@@ -2819,6 +2847,10 @@ button, input, select, textarea {
             <input type="checkbox" data-input="consent" ${this.state.consentGranted ? 'checked' : ''}>
             <span class="dmtl-consent-text">${escapeHtml(consentText)}</span>
           </label>
+          <div class="dmtl-legal-links">
+            <a href="${escapeHtml(this.apiBase)}/privacy${lang === 'en' ? '#en' : ''}" target="_blank" rel="noopener">${escapeHtml(t.privacyLink)}</a>
+            · <a href="${escapeHtml(this.apiBase)}/terms${lang === 'en' ? '#en' : ''}" target="_blank" rel="noopener">${escapeHtml(t.termsLink)}</a>
+          </div>
 
           <div data-role="error-slot">${this.state.validationError ? `<div class="dmtl-error-msg" role="alert">${escapeHtml(this.state.validationError)}</div>` : ''}</div>
         `;
