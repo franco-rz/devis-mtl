@@ -148,7 +148,8 @@ Example of the failure output:
 
 - Demo data is wiped and re-seeded at every boot and every `DEVISMTL_DEMO_RESET_MINUTES` (default 60; `0` disables the timer). Uploaded photos are deleted too.
 - The admin dashboard is **read-only**: anyone can sign in with the published demo credentials and look around, but every admin `POST/PUT/PATCH/DELETE` returns 403.
-- No real email, SMS, webhook or payment is ever sent; everything goes to the outbox. Startup refuses to run if any `STRIPE_*`, `RESEND_API_KEY`, `SMTP_HOST` or `TWILIO_*` key is set.
+- No real email, SMS, webhook or payment is ever sent; everything goes to the outbox. Startup refuses to run if `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_API_KEY`, `SMTP_HOST`, `TWILIO_ACCOUNT_SID` or `TWILIO_AUTH_TOKEN` is set.
+- Because the admin password is public, anyone can read the leads other visitors submit. The widget shows a notice asking visitors not to enter real contact details.
 - The public checkout still works in "instant activation" mode so visitors can try it; created tenants vanish at the next reset.
 
 **Render free plan:** [`render-demo.yaml`](../render-demo.yaml) is a Blueprint for this (plan `free`, no disk — SQLite lives in the container and is lost on restart, which is fine because the demo resets anyway). Free services sleep after ~15 minutes without traffic and take ~30–60 s to wake on the next visit. To use it, create a new Blueprint in Render and point its *Blueprint file path* at `render-demo.yaml` (or create a Web Service by hand from the repo with *Instance type: Free*, runtime Docker, and the same env vars). After the first deploy set `DEVISMTL_BASE_URL` to the service URL (e.g. `https://devismtl-demo.onrender.com`). Keep [`render.yaml`](../render.yaml) (paid `starter` + persistent disk) for real customers.
@@ -279,7 +280,8 @@ Indexes: `leads(tenant_id, status)`, `leads(tenant_id, id DESC)`, `followups(sta
 - **Proxy trust**: `X-Forwarded-For`/`-Proto` honored only from `DEVISMTL_TRUSTED_PROXIES`; `Host` checked against a safe pattern and optional allowlist.
 - **Headers**: `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, HSTS on HTTPS, a same-origin `Content-Security-Policy` on HTML pages (`'unsafe-inline'` scripts/styles still allowed until inline code is moved out), `Cross-Origin-Opener-Policy: same-origin` except embeds, `Cache-Control: no-store` on admin/auth/quote/order/opt-out/lead responses, `frame-ancestors` (denied for admin/auth, open only for embed routes), CORS limited to widget/public API.
 - **Abuse limits**: every public `POST` is capped per IP (120/min); leads 25 per 10 min per IP and 5 per day per email or phone per tenant; checkout 10 per 10 min per IP; login 10 per 5 min. SMS go only to valid North American numbers (normalized to `+1…`, blocking international SMS pumping) and at most 50 customer SMS per tenant per 24 h. Limits are in memory (they reset on restart, single instance only).
-- **Email transport**: SMTP on 587/25 requires STARTTLS (no plaintext fallback); port 465 uses implicit TLS. Send failures log only the exception type, not addresses.
+- **Email transport**: SMTP on 587/25 requires STARTTLS (no plaintext fallback); port 465 uses implicit TLS. Both verify the server certificate and hostname. Send failures log only the exception type, not addresses.
+- **Unsubscribe**: every customer email and SMS carries the lead's opt-out link; if a tenant's custom template leaves out `{{optout_url}}`, a localized unsubscribe line is appended.
 - **Input/Output**: body size caps (1 MiB JSON, photos bounded), strict photo validation, HTML escaping, hex-color validation, CSV formula neutralization, SSRF-safe webhook URL validation.
 - **Privacy**: Law 25 consent audit trail, HMAC-anonymized IPs, CASL one-click opt-out, 1-click delete.
 - **Payments**: Stripe signature with 300 s replay window; prices computed server-side.
