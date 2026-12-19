@@ -20,7 +20,7 @@
       taxToggleShow: '+ TPS/TVQ',
       taxToggleHide: 'Avant taxes',
       launcherTeaser: '45 sec · Prix instantané',
-      privacyNote: '🔒 Confidentiel · Sans engagement · Conforme Loi 25',
+      privacyNote: '🔒 Confidentiel · Sans engagement',
       calculating: 'Calcul...',
       lockedEstimate: 'Soumission détaillée à l’étape 4',
       step1Title: 'Quel service recherchez-vous ?',
@@ -56,8 +56,8 @@
       phonePlaceholder: '(514) 555-0199',
       notesLabel: 'Notes ou précisions (optionnel)',
       notesPlaceholder: 'Code d’accès, étage, stationnement, préférences...',
-      defaultConsent: 'J’accepte de recevoir ma soumission et des suivis connexes conformément à la Loi 25 et à la LCAP. Désabonnement possible en tout temps.',
-      consentRequired: 'Veuillez accepter le consentement Loi 25 / LCAP pour continuer.',
+      defaultConsent: 'J’accepte que {entreprise} utilise mon nom, mon courriel, mon téléphone et les détails de ma demande pour m’envoyer cette estimation et au plus deux rappels (courriel ou texto) à son sujet. DevisMTL héberge ces données et envoie les messages pour le compte de {entreprise}, notamment sur des serveurs situés aux États-Unis. Je peux retirer mon consentement en tout temps grâce au lien de désabonnement inclus dans chaque message.',
+      consentRequired: 'Veuillez cocher la case de consentement pour recevoir votre estimation.',
       nameRequired: 'Veuillez indiquer votre nom complet.',
       emailInvalid: 'Veuillez entrer une adresse courriel valide.',
       phoneRequired: 'Veuillez entrer un numéro de téléphone valide.',
@@ -115,7 +115,7 @@
       taxToggleShow: '+ GST/QST',
       taxToggleHide: 'Pre-tax',
       launcherTeaser: '45 sec · Instant quote',
-      privacyNote: '🔒 Private · No obligation · Law 25 compliant',
+      privacyNote: '🔒 Private · No obligation',
       calculating: 'Calculating...',
       lockedEstimate: 'Full quote unlocked at step 4',
       step1Title: 'Which service are you looking for?',
@@ -151,8 +151,8 @@
       phonePlaceholder: '(514) 555-0199',
       notesLabel: 'Notes or special requests (optional)',
       notesPlaceholder: 'Buzz code, floor, parking, preferences...',
-      defaultConsent: 'I agree to receive my quote and related follow-ups in compliance with Law 25 and CASL. You can unsubscribe at any time.',
-      consentRequired: 'Please accept the Law 25 / CASL consent checkbox to continue.',
+      defaultConsent: 'I agree that {entreprise} may use my name, email, phone and request details to send me this estimate and no more than two reminders (email or text) about it. DevisMTL hosts this data and sends the messages on behalf of {entreprise}, including on servers located in the United States. I can withdraw my consent at any time using the unsubscribe link in every message.',
+      consentRequired: 'Please tick the consent box to receive your estimate.',
       nameRequired: 'Please enter your full name.',
       emailInvalid: 'Please enter a valid email address.',
       phoneRequired: 'Please enter a valid phone number.',
@@ -2155,6 +2155,7 @@ button, input, select, textarea {
           customer_phone: phone,
           notes: this.state.notes.trim(),
           consent_granted: true,
+          consent_text: this.state.consentTextShown || '',
           source_channel: this.sourceChannel,
           source_url: window.location.href,
           honeypot: this.state.honeypot
@@ -2786,7 +2787,10 @@ button, input, select, textarea {
       }
 
       if (step === 4) {
-        const consentText = (cfg.consent && (lang === 'fr' ? (cfg.consent.fr || cfg.consent.en) : (cfg.consent.en || cfg.consent.fr))) || t.defaultConsent;
+        const consentBusiness = (lang === 'fr' ? (cfg.name_fr || cfg.business_name) : (cfg.name_en || cfg.business_name)) || (lang === 'fr' ? 'cette entreprise' : 'this business');
+        const consentText = String((cfg.consent && (lang === 'fr' ? (cfg.consent.fr || cfg.consent.en) : (cfg.consent.en || cfg.consent.fr))) || t.defaultConsent).split('{entreprise}').join(consentBusiness);
+        // Keep the exact wording shown so the server can log it as proof of consent.
+        this.state.consentTextShown = consentText;
         return `
           <h3 class="dmtl-step-title">${escapeHtml(t.step4Title)}</h3>
           <p class="dmtl-step-subtitle">${escapeHtml(t.step4Subtitle)}</p>

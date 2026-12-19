@@ -241,8 +241,8 @@ def init_db(db_path: str | Path) -> None:
 
 
 _DEFAULT_CONSENT: dict[str, str] = {
-    "fr": "J'accepte de recevoir mon estimation et des suivis connexes conformément à la Loi 25 et à la LCAP. Désabonnement possible en tout temps.",
-    "en": "I agree to receive my estimate and related follow-ups in compliance with Law 25 and CASL. You can unsubscribe at any time.",
+    "fr": "J'accepte que {entreprise} utilise mon nom, mon courriel, mon téléphone et les détails de ma demande pour m'envoyer cette estimation et au plus deux rappels (courriel ou texto) à son sujet. DevisMTL héberge ces données et envoie les messages pour le compte de {entreprise}, notamment sur des serveurs situés aux États-Unis. Je peux retirer mon consentement en tout temps grâce au lien de désabonnement inclus dans chaque message.",
+    "en": "I agree that {entreprise} may use my name, email, phone and request details to send me this estimate and no more than two reminders (email or text) about it. DevisMTL hosts this data and sends the messages on behalf of {entreprise}, including on servers located in the United States. I can withdraw my consent at any time using the unsubscribe link in every message.",
 }
 
 
