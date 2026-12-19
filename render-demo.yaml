@@ -1,0 +1,35 @@
+# Public DEMO on Render's FREE web service plan ($0).
+# - No persistent disk: SQLite lives in the container and is wiped on every restart/deploy.
+#   That is intended: a public demo resets anyway (on boot and every DEVISMTL_DEMO_RESET_MINUTES).
+# - Free services sleep after ~15 min idle; the first visit after that takes ~30-60 s to wake.
+# - Never sends real email/SMS and never takes payments; admin is read-only.
+#   Startup refuses to run if any Stripe/Resend/SMTP/Twilio key is set here.
+# Real customers use render.yaml (paid "starter" plan + persistent disk) instead.
+services:
+  - type: web
+    name: devismtl-demo
+    runtime: docker
+    plan: free
+    region: ohio
+    healthCheckPath: /api/public/health
+    envVars:
+      - key: DEVISMTL_HOST
+        value: "0.0.0.0"
+      - key: DEVISMTL_PORT
+        value: "8080"
+      - key: DEVISMTL_DB
+        value: "/app/data/devismtl.db"
+      - key: DEVISMTL_SECRET_KEY
+        generateValue: true
+      - key: DEVISMTL_DEMO_MODE
+        value: "true"
+      - key: DEVISMTL_PUBLIC_DEMO
+        value: "true"
+      - key: DEVISMTL_DEMO_RESET_MINUTES
+        value: "60"
+      # Render's proxy connects from private addresses; trust it for X-Forwarded-For.
+      - key: DEVISMTL_TRUSTED_PROXIES
+        value: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+      # Fill in after the first deploy, e.g. https://devismtl-demo.onrender.com
+      - key: DEVISMTL_BASE_URL
+        sync: false

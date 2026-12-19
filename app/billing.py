@@ -186,6 +186,8 @@ def calculate_checkout_totals(
 
 def is_stripe_configured() -> bool:
     """Return True if Stripe secret key is set in environment."""
+    if config.is_public_demo():
+        return False
     return bool(os.environ.get("STRIPE_SECRET_KEY", config.STRIPE_SECRET_KEY).strip())
 
 
@@ -241,6 +243,8 @@ def create_stripe_checkout_session(
         headers={
             "Authorization": f"Bearer {secret_key}",
             "Content-Type": "application/x-www-form-urlencoded",
+            # One Checkout Session per order even if this call is retried.
+            "Idempotency-Key": f"devismtl-checkout-{order['order_number']}",
         },
         method="POST",
     )

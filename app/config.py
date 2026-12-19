@@ -16,6 +16,16 @@ TPS_RATE = Decimal("0.05")
 TVQ_RATE = Decimal("0.09975")
 
 _DEFAULT_DEV_SECRET = "devismtl-local-dev-secret-key-2026"
+# Publicly known credentials/placeholders that must never protect a production instance.
+DEMO_ADMIN_PASSWORD = "Montreal2026!"
+_KNOWN_PLACEHOLDER_SECRETS = frozenset(
+    {
+        _DEFAULT_DEV_SECRET,
+        "changez-moi-cle-secrete-production-32-caracteres",
+    }
+)
+_MIN_SECRET_KEY_LENGTH = 32
+_MIN_ADMIN_PASSWORD_LENGTH = 12
 _VALID_HOST_RE = re.compile(
     r"^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|\[[0-9A-Fa-f:]+\])(?::(\d{1,5}))?$"
 )
@@ -144,6 +154,134 @@ def is_demo_mode() -> bool:
     if raw is None:
         return DEVISMTL_DEMO_MODE
     return _parse_bool(raw, DEVISMTL_DEMO_MODE)
+
+
+def is_public_demo() -> bool:
+    """Return True for a shared public demo server (read-only admin, no real sends, resets)."""
+    return _parse_bool(os.environ.get("DEVISMTL_PUBLIC_DEMO"), False)
+
+
+def demo_reset_minutes() -> int:
+    """Minutes between automatic public-demo data resets (0 disables)."""
+    return max(0, _parse_int(os.environ.get("DEVISMTL_DEMO_RESET_MINUTES"), 60))
+
+
+def admin_password_problem(password: str) -> str | None:
+    """Return why password is unacceptable for a production admin, or None if acceptable."""
+    if not password:
+        return "DEVISMTL_ADMIN_PASSWORD is not set."
+    if password == DEMO_ADMIN_PASSWORD:
+        return "DEVISMTL_ADMIN_PASSWORD is the public demo password."
+    if len(password) < _MIN_ADMIN_PASSWORD_LENGTH:
+        return (
+            f"DEVISMTL_ADMIN_PASSWORD must be at least {_MIN_ADMIN_PASSWORD_LENGTH} characters."
+        )
+    classes = sum(
+        (
+            any(c.islower() for c in password),
+            any(c.isupper() for c in password),
+            any(c.isdigit() for c in password),
+            any(not c.isalnum() for c in password),
+        )
+    )
+    if classes < 3:
+        return (
+            "DEVISMTL_ADMIN_PASSWORD must mix at least 3 of: lowercase, uppercase, digits, symbols."
+        )
+    return None
+
+
+def _env(name: str) -> str:
+    return os.environ.get(name, "").strip()
+
+
+def validate_runtime_config() -> list[str]:
+    """Return fatal configuration errors for the current environment (empty list = OK).
+
+    Demo mode (the local default) only refuses real provider keys on a public demo
+    server. Production (DEVISMTL_DEMO_MODE=false) fails closed on anything that would
+    otherwise degrade silently: weak secrets, no admin, no email provider, Stripe
+    misconfiguration.
+    """
+    errors: list[str] = []
+    stripe_key = _env("STRIPE_SECRET_KEY")
+
+    if is_demo_mode():
+        if is_public_demo():
+            for name in (
+                "STRIPE_SECRET_KEY",
+                "STRIPE_WEBHOOK_SECRET",
+                "RESEND_API_KEY",
+                "SMTP_HOST",
+                "TWILIO_ACCOUNT_SID",
+                "TWILIO_AUTH_TOKEN",
+            ):
+                if _env(name):
+                    errors.append(
+                        f"{name} must be empty when DEVISMTL_PUBLIC_DEMO=true "
+                        "(a public demo never sends real email/SMS or takes payments)."
+                    )
+        elif stripe_key.startswith(("sk_live_", "rk_live_")):
+            errors.append("Live Stripe keys are not allowed in demo mode.")
+        return errors
+
+    if is_public_demo():
+        errors.append("DEVISMTL_PUBLIC_DEMO=true requires DEVISMTL_DEMO_MODE=true.")
+
+    secret = _env("DEVISMTL_SECRET_KEY")
+    if not secret:
+        errors.append(
+            "DEVISMTL_SECRET_KEY is not set. Generate one with: "
+            'python3 -c "import secrets; print(secrets.token_hex(32))"'
+        )
+    elif secret in _KNOWN_PLACEHOLDER_SECRETS or len(secret) < _MIN_SECRET_KEY_LENGTH:
+        errors.append(
+            f"DEVISMTL_SECRET_KEY is a placeholder or shorter than {_MIN_SECRET_KEY_LENGTH} characters."
+        )
+
+    if not _env("DEVISMTL_ADMIN_EMAIL"):
+        errors.append("DEVISMTL_ADMIN_EMAIL is not set.")
+    pw_problem = admin_password_problem(os.environ.get("DEVISMTL_ADMIN_PASSWORD", ""))
+    if pw_problem:
+        errors.append(pw_problem)
+
+    base_url = _env("DEVISMTL_BASE_URL")
+    if not base_url.lower().startswith("https://"):
+        errors.append(
+            "DEVISMTL_BASE_URL must be the public https:// URL (used in quote, unsubscribe and payment links)."
+        )
+
+    if not (_env("RESEND_API_KEY") or _env("SMTP_HOST")):
+        errors.append(
+            "No email provider: set RESEND_API_KEY or SMTP_HOST, otherwise quotes and "
+            "follow-ups are never delivered."
+        )
+    if _env("RESEND_API_KEY") or _env("SMTP_HOST"):
+        if not _env("SMTP_FROM"):
+            errors.append("SMTP_FROM (sender address on a verified domain) is not set.")
+
+    twilio = [_env("TWILIO_ACCOUNT_SID"), _env("TWILIO_AUTH_TOKEN"), _env("TWILIO_FROM")]
+    if any(twilio) and not all(twilio):
+        errors.append(
+            "Twilio is partially configured: set all of TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM or none."
+        )
+
+    if stripe_key:
+        if not _env("STRIPE_WEBHOOK_SECRET"):
+            errors.append(
+                "STRIPE_SECRET_KEY is set but STRIPE_WEBHOOK_SECRET is not: paid orders would never be marked paid."
+            )
+        if stripe_key.startswith(("sk_test_", "rk_test_")) and not _parse_bool(
+            os.environ.get("DEVISMTL_ALLOW_STRIPE_TEST_KEYS"), False
+        ):
+            errors.append(
+                "STRIPE_SECRET_KEY is a test key in production. Use a live key, or set "
+                "DEVISMTL_ALLOW_STRIPE_TEST_KEYS=true on a staging instance."
+            )
+    elif _env("STRIPE_WEBHOOK_SECRET"):
+        errors.append("STRIPE_WEBHOOK_SECRET is set but STRIPE_SECRET_KEY is not.")
+
+    return errors
 
 
 def is_trusted_proxy(ip_str: str | None) -> bool:

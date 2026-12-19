@@ -1184,6 +1184,65 @@ def get_billing_summary(conn: sqlite3.Connection) -> dict[str, Any]:
 # --- Demo Seeding ---
 
 
+def ensure_admin_user(conn: sqlite3.Connection) -> bool:
+    """Create the bootstrap admin from env if missing; return True if one was created.
+
+    The public demo password is only used as a fallback in demo mode. Production
+    startup refuses weak or missing passwords before this runs (see
+    ``config.validate_runtime_config``).
+    """
+    admin_email = (
+        os.environ.get("DEVISMTL_ADMIN_EMAIL")
+        or config.DEVISMTL_ADMIN_EMAIL
+        or "admin@devismtl.ca"
+    ).strip().lower()
+    explicit_pass = (
+        os.environ.get("DEVISMTL_ADMIN_PASSWORD")
+        or config.DEVISMTL_ADMIN_PASSWORD
+        or ""
+    ).strip()
+    admin_pass = explicit_pass or (config.DEMO_ADMIN_PASSWORD if config.is_demo_mode() else "")
+    if not (admin_email and admin_pass) or get_user_by_email(conn, admin_email) is not None:
+        return False
+    conn.execute(
+        "INSERT INTO users (email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)",
+        (admin_email, "Équipe DevisMTL", hash_password(admin_pass), "admin", utc_now_iso()),
+    )
+    conn.commit()
+    return True
+
+
+def find_users_with_password(db_path: str | Path, password: str) -> list[str]:
+    """Return emails of users whose stored hash matches password (e.g. the public demo one)."""
+    from app.security import verify_password
+
+    conn = get_connection(db_path)
+    try:
+        rows = conn.execute("SELECT email, password_hash FROM users").fetchall()
+    finally:
+        conn.close()
+    return [r["email"] for r in rows if verify_password(password, r["password_hash"])]
+
+
+def reset_demo_data(db_path: str | Path, uploads_dir: str | Path | None = None) -> None:
+    """Wipe all rows (and uploaded photos) and re-seed demo data. Public demo servers only."""
+    import shutil
+
+    init_db(db_path)
+    conn = get_connection(db_path)
+    try:
+        for table in ("followups", "widget_events", "leads", "orders", "sessions", "tenants", "users"):
+            conn.execute(f"DELETE FROM {table}")  # noqa: S608 - fixed table names
+        conn.execute("DELETE FROM sqlite_sequence")
+        conn.commit()
+    finally:
+        conn.close()
+    target = Path(uploads_dir) if uploads_dir is not None else Path(db_path).parent / "uploads"
+    if target.is_dir():
+        shutil.rmtree(target, ignore_errors=True)
+    seed_demo_data(db_path)
+
+
 def seed_demo_data(db_path: str | Path) -> None:
     """Idempotently seed default admin user, 6 Montreal tenants, 7 realistic leads, and funnel events."""
     init_db(db_path)
@@ -1192,29 +1251,7 @@ def seed_demo_data(db_path: str | Path) -> None:
         now = datetime.now(timezone.utc)
         now_iso = now.isoformat()
 
-        admin_email = (
-            os.environ.get("DEVISMTL_ADMIN_EMAIL")
-            or config.DEVISMTL_ADMIN_EMAIL
-            or "admin@devismtl.ca"
-        ).strip().lower()
-        explicit_pass = (
-            os.environ.get("DEVISMTL_ADMIN_PASSWORD")
-            or config.DEVISMTL_ADMIN_PASSWORD
-            or ""
-        ).strip()
-        admin_pass = explicit_pass or ("Montreal2026!" if config.is_demo_mode() else "")
-        if admin_email and admin_pass and get_user_by_email(conn, admin_email) is None:
-            conn.execute(
-                "INSERT INTO users (email, name, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?)",
-                (
-                    admin_email,
-                    "Équipe DevisMTL",
-                    hash_password(admin_pass),
-                    "admin",
-                    now_iso,
-                ),
-            )
-            conn.commit()
+        ensure_admin_user(conn)
 
         demo_tenants = [
             {

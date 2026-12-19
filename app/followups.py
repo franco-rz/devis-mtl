@@ -23,6 +23,27 @@ from app.security import sign_webhook_payload, validate_public_http_url
 
 logger = logging.getLogger(__name__)
 
+_NANP_RE = re.compile(r"^1?([2-9]\d{2}[2-9]\d{6})$")
+# Cap on customer SMS per tenant per rolling 24 h, bounding the cost of SMS-pumping abuse.
+SMS_DAILY_CAP_PER_TENANT = 50
+
+
+def normalize_nanp_phone(raw: str) -> str:
+    """Return +1XXXXXXXXXX for a valid North American number, else "" (no SMS sent)."""
+    m = _NANP_RE.fullmatch(re.sub(r"\D", "", raw or ""))
+    return f"+1{m.group(1)}" if m else ""
+
+
+def _tenant_sms_quota_left(conn: Any, tenant_id: int) -> int:
+    since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat()
+    used = conn.execute(
+        "SELECT COUNT(*) FROM followups WHERE tenant_id = ? AND channel = 'sms' "
+        "AND audience = 'customer' AND created_at >= ?",
+        (tenant_id, since),
+    ).fetchone()[0]
+    return max(0, SMS_DAILY_CAP_PER_TENANT - int(used))
+
+
 _MERGE_TAG_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
 _ZONE_LABELS_FR = {
     "montreal_island": "Île de Montréal",
@@ -127,6 +148,8 @@ def schedule_lead_followups(
     templates = cfg.get("followup_templates") or DEFAULT_FOLLOWUP_TEMPLATES
 
     scheduled_count = 0
+    sms_phone = normalize_nanp_phone(str(lead.get("customer_phone", "")))
+    sms_left = _tenant_sms_quota_left(conn, int(tenant["id"])) if sms_phone else 0
 
     for idx, tpl in enumerate(templates):
         if tpl.get("enabled") is False:
@@ -134,11 +157,13 @@ def schedule_lead_followups(
         step_index = int(tpl.get("step_index", idx))
         delay_minutes = int(tpl.get("delay_minutes", 0))
         channel = str(tpl.get("channel", "email")).lower()
-        recipient = (
-            lead.get("customer_phone", "")
-            if channel == "sms"
-            else lead.get("customer_email", "")
-        )
+        if channel == "sms":
+            if sms_left <= 0:
+                continue
+            sms_left -= 1
+            recipient = sms_phone
+        else:
+            recipient = lead.get("customer_email", "")
         if not recipient:
             continue
 
@@ -171,7 +196,7 @@ def schedule_lead_followups(
         scheduled_count += 1
 
     # Optional customer SMS confirmation if enabled and phone provided
-    if cfg.get("sms_enabled") and lead.get("customer_phone"):
+    if cfg.get("sms_enabled") and sms_phone and sms_left > 0:
         sms_tpl = (
             "{{business_name}} : Votre estimation {{reference}} ({{range_total}}) est prête. "
             "Réserver : {{booking_url}} | Stop : {{optout_url}}"
@@ -190,7 +215,7 @@ def schedule_lead_followups(
             (
                 tenant["id"],
                 lead["id"],
-                lead["customer_phone"],
+                sms_phone,
                 render_template(sms_tpl, context),
                 now_iso,
                 now_iso,
@@ -286,14 +311,18 @@ def _send_email_smtp(recipient: str, subject: str, body: str, smtp_host: str) ->
     msg["Subject"] = subject
     msg.set_content(body)
 
+    if smtp_port == 465:
+        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=10) as server:
+            if smtp_user and smtp_pass:
+                server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+        return "smtp"
+
     with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
         server.ehlo()
-        if smtp_port in (587, 25):
-            try:
-                server.starttls()
-                server.ehlo()
-            except smtplib.SMTPException:
-                pass
+        # Fail closed: never send credentials or personal data over plaintext SMTP.
+        server.starttls()
+        server.ehlo()
         if smtp_user and smtp_pass:
             server.login(smtp_user, smtp_pass)
         server.send_message(msg)
@@ -322,6 +351,8 @@ def _send_sms_twilio(recipient: str, body: str, sid: str, token: str, from_num: 
 
 
 def _dispatch_message(channel: str, recipient: str, subject: str, body: str) -> str:
+    if config.is_public_demo():
+        return "outbox"
     if channel == "sms":
         sid = os.environ.get("TWILIO_ACCOUNT_SID", config.TWILIO_ACCOUNT_SID)
         token = os.environ.get("TWILIO_AUTH_TOKEN", config.TWILIO_AUTH_TOKEN)
@@ -420,11 +451,12 @@ def process_due_followups(
                 conn.commit()
                 sent += 1
             except Exception as exc:
+                # Exception text can echo recipient addresses; log only its type.
                 logger.warning(
                     "Follow-up dispatch failed for followup_id=%s channel=%s: %s",
                     row["id"],
                     row["channel"],
-                    exc,
+                    type(exc).__name__,
                 )
                 conn.execute(
                     "UPDATE followups SET status = 'failed', error = ? WHERE id = ?",
@@ -448,7 +480,7 @@ def fire_webhook(
 ) -> None:
     """Send an asynchronous signed webhook POST if tenant.webhook_url is public and valid."""
     webhook_url = str(tenant.get("webhook_url", "")).strip()
-    if not webhook_url:
+    if not webhook_url or config.is_public_demo():
         return
     ok, _ = validate_public_http_url(webhook_url, resolve_dns=True)
     if not ok:
